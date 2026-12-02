@@ -3,61 +3,60 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { setMuffle, usePlayerStore } from "@/components/player/playerStore";
 import { useSiteStore } from "@/components/site/siteStore";
-import { createScene, PRESS, READY_AT, T, ZOOM } from "./block";
-import { hush, keyClick } from "./city";
+import { createScene, T, type Shot } from "./block";
+import { hush } from "./city";
 import s from "./block.module.css";
 
-// The way in, once. It plays by itself: the block at night, in the game's
-// pixels; the camera goes down your building to the one lit window and in
-// through the glass, and stays there, in the room: someone in the desk
-// chair beside the laptop, hood up, lights a joint and smokes it, slowly,
-// over and over. Then the visitor is asked for a key. When they press one,
-// whoever's in the chair stops, leans over and presses the laptop's space
-// bar: the beat starts (from the laptop), "saeculo" comes up on the screen,
-// and the camera goes into the screen, which opens onto the site. That key
-// is also what lets sound start, so there's no sound before it. Skippable
-// at any point (Skip or Esc; a click or key on the way in hurries it to the
-// room); returning visitors don't see it (Site.tsx), and the clock menu
-// replays it. With reduced motion or still visuals: one still picture of
-// the room; a key puts "saeculo" on the screen, and then in.
+// The way in, once. It plays by itself, one straight push: the block at
+// night, in the game's pixels, the camera across the street; it goes
+// straight in to the one lit window, through the glass, across the room to
+// the laptop open on the desk, where the music software is open on a
+// finished beat (the instruments, the bass and the drums laid out, the
+// playhead running), and into the screen, which gives way to the desktop
+// with Beats open. Nothing to press. Sound needs a gesture: a click or a
+// key on the way starts the beat (from the laptop, muffled, opening up as
+// the camera gets to the screen) and hurries it along; if the page has
+// already had one (a replay from the clock menu), the beat starts by
+// itself as the camera gets into the room. Skip or Esc skips it;
+// returning visitors don't see it (Site.tsx), and the clock menu replays
+// it. With reduced motion or still visuals: one still picture of the
+// screen, close up, for a moment, then a quick fade.
 
-type Phase = "sky" | "descend" | "window" | "room" | "press" | "screen" | "out";
+type Phase = Shot | "out";
 
-const phaseAt = (t: number): Phase => (t < T.descend ? "sky" : t < T.window ? "descend" : t < T.room ? "window" : "room");
-
-/** Hurrying along to the room: how much faster the clock runs. */
-const HURRY = 4;
-/** The still version: how long "saeculo" stays on the screen, and the fade. */
-const STILL_MS = 1300;
+/** Hurrying along: how much faster the clock runs. */
+const HURRY = 2.2;
+/** The still version: how long the picture stays, and the fade. */
+const STILL_MS = 2200;
 const STILL_OUT_MS = 380;
 
-/** The music, if it isn't on yet. */
-function startMusic() {
-  const p = usePlayerStore.getState();
-  if (!p.playing) p.play();
-}
+/** Whether this page has had a click or a key yet (what lets sound start). */
+const activated = () => (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive ?? false;
 
 export default function BlockIntro({ onDone, onReveal }: { onDone: () => void; onReveal?: () => void }) {
   const [reduced] = useState(() => useSiteStore.getState().calm || document.documentElement.dataset.calm === "true" || window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const [touch] = useState(() => window.matchMedia("(hover: none)").matches);
-  const [phase, setPhase] = useState<Phase>(() => (reduced ? "room" : "sky"));
-  /** In the room and lit up: time to ask for a key. */
-  const [ready, setReady] = useState(reduced);
-  /** "saeculo" is on the laptop's screen. */
-  const [named, setNamed] = useState(false);
+  const [phase, setPhase] = useState<Phase>(() => (reduced ? "screen" : "outside"));
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // the intro's own clock: ms, running at `rate` (faster while hurrying)
-  const clock = useRef({ now: 0, rate: 1, until: 0, pressAt: -1 });
+  const clock = useRef({ now: 0, rate: 1 });
   const done = useRef(false);
   const phaseRef = useRef<Phase>(phase);
-  const stillRef = useRef<((pressed: boolean) => void) | null>(null);
   const onDoneRef = useRef(onDone);
   const onRevealRef = useRef(onReveal);
   useEffect(() => {
     onDoneRef.current = onDone;
     onRevealRef.current = onReveal;
   }, [onDone, onReveal]);
+
+  /** The beat, from the laptop: muffled until the camera's at the screen. */
+  const startMusic = useCallback((muffled: boolean) => {
+    const p = usePlayerStore.getState();
+    if (p.playing) return;
+    if (muffled) setMuffle(0.6, 0);
+    p.play();
+    if (muffled) setMuffle(0, Math.max(0.3, (T.open - clock.current.now) / 1000));
+  }, []);
 
   const finish = useCallback((fast = false) => {
     if (done.current) return;
@@ -67,11 +66,14 @@ export default function BlockIntro({ onDone, onReveal }: { onDone: () => void; o
     onDoneRef.current();
   }, []);
 
-  // music already playing (a replay): it goes quiet, behind the walls, till the key
+  // music already playing (a replay): it goes quiet, behind the walls, and opens up on the way in
   useEffect(() => {
-    if (usePlayerStore.getState().playing) setMuffle(1, 0.6);
+    if (usePlayerStore.getState().playing) {
+      setMuffle(1, 0.6);
+      if (!reduced) setMuffle(0, (T.open - 300) / 1000);
+    }
     return () => hush(0.1);
-  }, []);
+  }, [reduced]);
 
   const enterPhase = useCallback((next: Phase) => {
     if (phaseRef.current === next) return;
@@ -85,21 +87,21 @@ export default function BlockIntro({ onDone, onReveal }: { onDone: () => void; o
     const el = canvasRef.current;
     if (!el) return;
     if (reduced) {
-      let pressed = false;
+      let alive = true;
       const draw = () => {
+        if (!alive) return;
         scene.resize();
-        scene.still(pressed);
+        scene.still();
       };
       const scene = createScene(el, draw);
-      stillRef.current = (p) => {
-        pressed = p;
-        scene.still(p);
-      };
       draw();
+      // and again once the fonts are in, for the screen's text
+      void document.fonts?.ready.then(draw);
       window.addEventListener("resize", draw);
+      onRevealRef.current?.();
       return () => {
+        alive = false;
         window.removeEventListener("resize", draw);
-        stillRef.current = null;
         scene.destroy();
       };
     }
@@ -107,49 +109,22 @@ export default function BlockIntro({ onDone, onReveal }: { onDone: () => void; o
     const onResize = () => scene.resize();
     window.addEventListener("resize", onResize);
 
-    const fired = new Set<string>();
-    const once = (key: string, fn: () => void) => {
-      if (fired.has(key)) return;
-      fired.add(key);
-      fn();
-    };
-
     let raf = 0;
     let last = performance.now();
     const loop = (real: number) => {
       raf = requestAnimationFrame(loop);
       const c = clock.current;
-      const dt = Math.min(100, real - last) * c.rate;
+      c.now += Math.min(100, real - last) * c.rate;
       last = real;
-      c.now += dt;
-      if (c.rate !== 1 && c.now >= c.until) {
-        c.now = c.until;
-        c.rate = 1;
-      }
-      const t = c.now;
-      const press = c.pressAt < 0 ? null : t - c.pressAt;
-      scene.frame(t, t, dt, press);
+      const shot = scene.frame(c.now);
       if (done.current) return;
-
-      if (press === null) {
-        enterPhase(phaseAt(t));
-        if (t - T.room >= READY_AT) once("ready", () => setReady(true));
-        return;
+      if (shot === "room" && phaseRef.current === "outside" && activated()) startMusic(true);
+      if (shot === "screen" && phaseRef.current !== "screen") {
+        if (activated()) startMusic(false);
+        onRevealRef.current?.();
       }
-      enterPhase(press < ZOOM.start ? "press" : "screen");
-      if (press >= PRESS.hit)
-        once("hit", () => {
-          // the space bar: the beat, from the laptop, and the name on its screen
-          setMuffle(0.5, 0.05);
-          startMusic();
-          setNamed(true);
-        });
-      if (press >= ZOOM.start)
-        once("zoom", () => {
-          setMuffle(0, (ZOOM.end - ZOOM.start) / 1000);
-          onRevealRef.current?.();
-        });
-      if (press >= ZOOM.end) finish();
+      enterPhase(shot);
+      if (c.now >= T.end) finish();
     };
     raf = requestAnimationFrame(loop);
     return () => {
@@ -157,67 +132,39 @@ export default function BlockIntro({ onDone, onReveal }: { onDone: () => void; o
       window.removeEventListener("resize", onResize);
       scene.destroy();
     };
-  }, [reduced, enterPhase, finish]);
+  }, [reduced, enterPhase, finish, startMusic]);
 
   // ---------------------------------------------------------- the still version
 
   useEffect(() => {
     if (!reduced) return;
-    let id: ReturnType<typeof setTimeout> | undefined;
-    if (phase === "press") id = setTimeout(() => enterPhase("out"), STILL_MS);
-    else if (phase === "out") id = setTimeout(() => finish(), STILL_OUT_MS);
+    const id = phase === "out" ? setTimeout(() => finish(), STILL_OUT_MS) : setTimeout(() => enterPhase("out"), STILL_MS);
     return () => clearTimeout(id);
   }, [reduced, phase, enterPhase, finish]);
 
   // ---------------------------------------------------------- input
 
-  /** The key: they press the laptop's space bar. Also what lets sound start. */
-  const press = () => {
-    if (done.current || phaseRef.current !== "room") return;
-    const p = usePlayerStore.getState();
+  /** A click or a key: the beat on (it's a gesture), and on in, faster. */
+  const act = () => {
+    if (done.current) return;
+    const ph = phaseRef.current;
+    startMusic(!reduced && ph !== "screen");
     if (reduced) {
-      setMuffle(0, 0);
-      if (!p.playing) p.play();
-      stillRef.current?.(true);
-      setNamed(true);
-      onRevealRef.current?.();
-      enterPhase("press");
+      if (ph !== "out") enterPhase("out");
       return;
     }
-    // Let the player start a moment from now without a gesture of its own
-    // (Safari wants the first play() inside one): start it now, stop it at once.
-    if (!p.playing && p.audio) {
-      setMuffle(1, 0);
-      p.play();
-      usePlayerStore.getState().pause();
-    }
-    keyClick(PRESS.hit / 1000 - 0.02);
-    const c = clock.current;
-    c.rate = 1;
-    c.pressAt = c.now;
-    enterPhase("press");
-  };
-
-  /** A click or a key: on the way in, on to the room; in the room, the space bar. */
-  const act = () => {
-    const ph = phaseRef.current;
-    if (ph === "room") return press();
-    if (reduced || ph === "press" || ph === "screen" || ph === "out") return;
-    const c = clock.current;
-    if (c.rate !== 1) return;
-    c.until = T.room;
-    c.rate = HURRY;
+    clock.current.rate = HURRY;
   };
 
   const skip = () => {
-    startMusic();
+    startMusic(false);
     finish(true);
   };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") skip();
-      // a focused button (Skip, the prompt) answers its own Enter and Space
+      // a focused button (Skip) answers its own Enter and Space
       else if ((e.key === "Enter" || e.key === " ") && e.target instanceof Element && e.target.closest("button")) return;
       else if (e.key.length === 1 || e.key === "Enter") {
         // any key: letters, numbers, space, Enter (not Tab, arrows or modifiers)
@@ -230,30 +177,10 @@ export default function BlockIntro({ onDone, onReveal }: { onDone: () => void; o
   });
 
   return (
-    <div
-      className={`${s.root} ${reduced ? s.still : ""}`}
-      role="dialog"
-      aria-label="Intro"
-      data-phase={phase}
-      data-ready={ready ? "true" : undefined}
-      data-screen={named ? "saeculo" : undefined}
-      onClick={act}
-    >
+    <div className={`${s.root} ${reduced ? s.still : ""}`} role="dialog" aria-label="Intro" data-phase={phase} onClick={act}>
       <canvas ref={canvasRef} className={s.layer} aria-hidden />
       <div className={`${s.layer} ${s.vignette}`} aria-hidden />
-      {named && <p className="sr-only">saeculo</p>}
-
-      <div className={s.prompt} inert={!(ready && phase === "room")}>
-        <button
-          className={s.enter}
-          onClick={(e) => {
-            e.stopPropagation();
-            press();
-          }}
-        >
-          {touch ? "tap to play" : "press any key"}
-        </button>
-      </div>
+      <p className="sr-only">Into the room, to the laptop: a beat open in the music software.</p>
 
       <button
         className={s.skip}

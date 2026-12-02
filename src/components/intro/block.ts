@@ -1,30 +1,27 @@
-// The intro's picture: the block at night, in the game's pixels. One tall
-// strip (the sky, the skyline, your building and the street) is painted
-// once at its own small size; each frame copies the part the camera sees,
-// scaled up without smoothing, and adds the few things that move: windows
-// across the way going on and off, one car, and the lit window. The camera
-// goes down the building and in through that window, and then it's in the
-// room (room.ts), where it stays until a key: then into the laptop's
-// screen, which opens onto the real desktop underneath.
-// Times are in ms from when the intro opens; the press, in ms from the key.
+// The intro's picture: the block at night, in the game's pixels, and one
+// straight push in. One tall strip (the sky, the skyline, your building and
+// the street) is painted once at its own small size, and so is the room
+// behind the lit window (room.ts). The camera starts across the street,
+// the building in view, and goes straight in: to the lit window, through
+// the glass, across the room to the laptop on the desk, and into its
+// screen, where the music software is open on a finished beat (daw.ts),
+// drawn sharp, live. Then the screen gives way to the desktop underneath.
+// One camera, in the room's pixels: the strip is drawn through the same
+// camera, scaled to where the window shows the room. Times are in ms from
+// when the intro opens.
 
 import { ALBUM } from "@/data/tracks";
-import { createRoom, FLOOR, FLOOR_Y, FOCUS, FOCUS_TALL, PEEK, PRESS, RH, RW, SCREEN, WALL } from "./room";
+import { drawDaw } from "./daw";
+import { createRoom, FLOOR, FLOOR_Y, PEEK, RH, RW, SCREEN, WALL } from "./room";
 
 export const T = {
-  /** The camera starts down the building. */
-  descend: 700,
-  /** It settles by the lit window and goes in. */
-  window: 2500,
-  /** In the room. */
-  room: 3700,
+  /** The camera starts in. */
+  push: 450,
+  /** The screen fills the view, and starts giving way to the desktop. */
+  open: 6000,
+  /** The desktop. */
+  end: 6900,
 } as const;
-/** After the key: the camera goes into the screen, which opens onto the desktop. */
-export const ZOOM = { start: 1450, open: 2500, end: 3050 } as const;
-export { PRESS, READY_AT } from "./room";
-
-/** The dissolve from outside the glass to inside the room. */
-const IN = 420;
 
 /** The strip, in its own pixels. */
 const SW = 560;
@@ -37,15 +34,19 @@ const STOREY = 44;
 const WIN = { x: 271, y: 222, w: 18, h: 24 };
 const STREET = 360;
 const ROAD = 372;
-/** Where the camera stops on the way down (strip px). */
-const STOP_Y = 262;
+/** Where the camera starts (strip px): the window a little above the middle. */
+const START_Y = 262;
+/** Room px per strip px, through the window. */
+const S = PEEK.w / WIN.w;
+/** A strip point, in the room's px. */
+const toRoom = (x: number, y: number): [number, number] => [PEEK.x + (x - WIN.x) * S, PEEK.y + (y - WIN.y) * S];
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (a: number, b: number, v: number) => {
   const k = clamp((v - a) / (b - a));
   return k * k * (3 - 2 * k);
 };
-const easeInOut = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+
 
 function hash(a: number, b: number) {
   let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
@@ -225,14 +226,28 @@ function paintStrip(spots: Spot[]) {
 
 // ------------------------------------------------------------ the camera
 
+/** A cubic from (t0, a) to (t1, b) leaving at speed v0 and arriving at v1 (per ms). */
+function hermite(t: number, t0: number, t1: number, a: number, b: number, v0: number, v1: number) {
+  const d = t1 - t0;
+  const k = clamp((t - t0) / d);
+  const k2 = k * k;
+  const k3 = k2 * k;
+  return (2 * k3 - 3 * k2 + 1) * a + (k3 - 2 * k2 + k) * d * v0 + (-2 * k3 + 3 * k2) * b + (k3 - k2) * d * v1;
+}
+
+export type Shot = "outside" | "room" | "screen";
+
 export interface Scene {
-  /** Draw intro time `t`; `press`: ms since the key, or null. */
-  frame: (t: number, now: number, dt: number, press: number | null) => void;
-  /** The still picture (reduced motion): the room, and the screen once a key's been pressed. */
-  still: (pressed: boolean) => void;
+  /** Draw intro time `t` (ms); says where the camera is. */
+  frame: (t: number) => Shot;
+  /** The still picture (reduced motion): the screen, close up. */
+  still: () => void;
   resize: () => void;
   destroy: () => void;
 }
+
+/** When the camera's through the glass (ms). */
+const AT_WINDOW = 3000;
 
 /** `onChange`: something drawn once has changed (the cover came in), for a still picture to redraw. */
 export function createScene(el: HTMLCanvasElement, onChange?: () => void): Scene {
@@ -253,85 +268,83 @@ export function createScene(el: HTMLCanvasElement, onChange?: () => void): Scene
   cover.src = `/_next/image?url=${encodeURIComponent(ALBUM.cover)}&w=64&q=90`;
   const face = getComputedStyle(document.documentElement).getPropertyValue("--nf-ui").trim() || "sans-serif";
 
-  let W = 1;
-  let H = 1;
-  let dpr = 1;
-  /** Outside: whole screen px per strip px. */
-  let z0 = 4;
-  /** Inside: whole device px per room px. */
-  let zr = 4;
-  let focus: typeof FOCUS = FOCUS;
+  let Wd = 1;
+  let Hd = 1;
+  // the camera's stops, in device px per room px (as logs) and room px
+  let L0 = 0;
+  let Lw = 0;
+  let Ls = 0;
+  let Le = 0;
+  let C0: [number, number] = [0, 0];
+  const Cw = toRoom(WIN.x + WIN.w / 2, WIN.y + WIN.h / 2);
+  const Cs: [number, number] = [SCREEN.x + SCREEN.w / 2, SCREEN.y + SCREEN.h / 2];
 
   const resize = () => {
     const box = el.getBoundingClientRect();
-    W = Math.max(1, box.width || window.innerWidth);
-    H = Math.max(1, box.height || window.innerHeight);
-    dpr = Math.min(2, window.devicePixelRatio || 1);
-    el.width = Math.round(W * dpr);
-    el.height = Math.round(H * dpr);
-    // the sky to the street on a phone, a floor or two less on a wide screen
-    z0 = Math.max(2, Math.round(Math.min(H / 190, W / 136)));
-    focus = H > W * 1.2 ? FOCUS_TALL : FOCUS;
-    zr = Math.max(1, Math.floor(Math.min(el.width / focus.w, el.height / focus.h)));
+    const W = Math.max(1, box.width || window.innerWidth);
+    const H = Math.max(1, box.height || window.innerHeight);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    el.width = Wd = Math.round(W * dpr);
+    el.height = Hd = Math.round(H * dpr);
+    // from across the street: the sky to the street on a phone, a floor or two less on a wide screen
+    const z0 = Math.max(2, Math.round(Math.min(H / 190, W / 136)));
+    const vh = H / z0;
+    C0 = toRoom(SW / 2, clamp(START_Y, vh / 2, SH - vh / 2));
+    L0 = Math.log((z0 * dpr) / S);
+    // the window's frame just gone past the edges
+    Lw = Math.log(Math.max(Wd / PEEK.w, Hd / PEEK.h) * 1.12);
+    // the whole screen in view, then on in while it opens
+    Ls = Math.max(Lw + 0.3, Math.log(Math.min(Wd / SCREEN.w, Hd / SCREEN.h) * 0.98));
+    Le = Ls + Math.log(1.3);
   };
   resize();
 
-  /** Outside: down the building, then in at the lit window (strip px, screen px per px). */
-  function outside(t: number) {
-    const vh = H / z0;
-    const top = Math.min(vh / 2, SH - vh / 2);
-    const stop = Math.min(STOP_Y, SH - vh / 2);
-    if (t < T.window) {
-      const k = easeInOut(clamp((t - T.descend) / (T.window - T.descend)));
-      return { x: SW / 2, y: top + (stop - top) * k, z: z0 };
-    }
-    // the zoom eases in log space, and the centre moves so the push looks straight on
-    const cx = WIN.x + WIN.w / 2;
-    const cy = WIN.y + WIN.h / 2;
-    const z1 = Math.max(W / WIN.w, H / WIN.h) * 1.3;
-    const k = easeInOut(clamp((t - T.window) / (T.room - T.window)));
-    const z = z0 * Math.pow(z1 / z0, k);
-    const w = (1 / z0 - 1 / z) / (1 / z0 - 1 / z1);
-    return { x: SW / 2 + (cx - SW / 2) * w, y: stop + (cy - stop) * w, z };
+  /** The camera at time t: log zoom (device px per room px). */
+  function zoomAt(t: number) {
+    if (t <= T.push) return L0;
+    const vw = ((Ls - Lw) / (T.open - AT_WINDOW)) * 1.3;
+    const vo = ((Le - Ls) / (T.end - T.open)) * 0.9;
+    if (t < AT_WINDOW) return hermite(t, T.push, AT_WINDOW, L0, Lw, 0, vw);
+    if (t < T.open) return hermite(t, AT_WINDOW, T.open, Lw, Ls, vw, vo);
+    return hermite(t, T.open, T.end, Ls, Le, vo, vo * 0.6);
   }
 
-  function drawOutside(t: number, now: number, moving: boolean) {
-    const cam = outside(t);
+  /** Where it looks (room px), at log zoom L: straight on at the window, then straight on at the screen. */
+  function centreAt(L: number): [number, number] {
+    const z = Math.exp(L);
+    const along = (a: number, b: number) => clamp((1 / Math.exp(a) - 1 / z) / (1 / Math.exp(a) - 1 / Math.exp(b)));
+    if (L <= Lw) {
+      const w = along(L0, Lw);
+      return [C0[0] + (Cw[0] - C0[0]) * w, C0[1] + (Cw[1] - C0[1]) * w];
+    }
+    const w = along(Lw, Ls);
+    return [Cw[0] + (Cs[0] - Cw[0]) * w, Cw[1] + (Cs[1] - Cw[1]) * w];
+  }
+
+  function drawOutside(t: number, z: number, c: [number, number]) {
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1;
     g.imageSmoothingEnabled = false;
-    r(g, 0, 0, el.width, el.height, "#070b1c");
-    const s = cam.z * dpr;
-    const ox = (W / 2 - cam.x * cam.z) * dpr;
-    const oy = (H / 2 - cam.y * cam.z) * dpr;
+    r(g, 0, 0, Wd, Hd, "#070b1c");
+    const k = S * z;
     // whole device pixels while it rests, so the pixels stay even
-    const snap = t < T.window ? Math.round : (v: number) => v;
-    g.setTransform(s, 0, 0, s, snap(ox), snap(oy));
+    const snap = t <= T.push ? Math.round : (v: number) => v;
+    g.setTransform(k, 0, 0, k, snap((PEEK.x - WIN.x * S - c[0]) * z + Wd / 2), snap((PEEK.y - WIN.y * S - c[1]) * z + Hd / 2));
     g.drawImage(strip, 0, 0);
 
     // windows across the way, going on and off now and then
-    if (moving)
-      for (let i = 0; i < spots.length; i++) {
-        const [x, y, w, h] = spots[i];
-        const period = 5000 + hash(i, 5) * 9000;
-        const phase = (now + hash(i, 6) * period) % period;
-        if (phase < period * 0.22) {
-          r(g, x, y, w, h, w > 4 ? "#6b5232" : "#c9a35f");
-          if (w > 4) r(g, x + 1, y + 1, w - 2, h - 2, "#8a6a3c");
-        }
+    for (let i = 0; i < spots.length; i++) {
+      const [x, y, w, h] = spots[i];
+      const period = 5000 + hash(i, 5) * 9000;
+      const phase = (t + hash(i, 6) * period) % period;
+      if (phase < period * 0.22) {
+        r(g, x, y, w, h, w > 4 ? "#6b5232" : "#c9a35f");
+        if (w > 4) r(g, x + 1, y + 1, w - 2, h - 2, "#8a6a3c");
       }
+    }
 
-    // the lit window: the room through it, then the glass and the sash
-    g.imageSmoothingEnabled = cam.z < PEEK.w / WIN.w;
+    // the lit window: the room through it (drawn sharp over this, in drawRoom)
     g.drawImage(room.canvas, PEEK.x, PEEK.y, PEEK.w, PEEK.h, WIN.x, WIN.y, WIN.w, WIN.h);
-    g.imageSmoothingEnabled = false;
-    const sg = g.createLinearGradient(WIN.x, WIN.y, WIN.x + WIN.w, WIN.y + WIN.h);
-    sg.addColorStop(0, "rgba(255, 236, 200, 0.07)");
-    sg.addColorStop(1, "rgba(255, 236, 200, 0)");
-    g.fillStyle = sg;
-    g.fillRect(WIN.x, WIN.y, WIN.w, WIN.h);
-    r(g, WIN.x, WIN.y, WIN.w, 1.5, "#d9c49a"); // the blind, pulled up
-    r(g, WIN.x, WIN.y + 8.5, WIN.w, 1, "#2a2026"); // the sash
 
     // the glow the window throws out onto the bricks
     const glow = g.createRadialGradient(WIN.x + WIN.w / 2, WIN.y + WIN.h / 2, 4, WIN.x + WIN.w / 2, WIN.y + WIN.h / 2, 34);
@@ -340,85 +353,49 @@ export function createScene(el: HTMLCanvasElement, onChange?: () => void): Scene
     g.fillStyle = glow;
     g.fillRect(WIN.x - 34, WIN.y - 34, WIN.w + 68, WIN.h + 68);
 
-    if (moving) drawCar(t);
+    drawCar(t);
   }
 
-  /** Inside: the room, held still; after the key, on into the screen. `zoom`: ms since the key, or null. */
-  function drawRoom(zoom: number | null, alpha: number) {
-    const Wd = el.width;
-    const Hd = el.height;
-    let cx = focus.x;
-    let cy = focus.y;
-    let z = zr;
-    let exact = true;
-    if (zoom !== null && zoom > ZOOM.start) {
-      const sx = SCREEN.x + SCREEN.w / 2;
-      const sy = SCREEN.y + SCREEN.h / 2;
-      const z1 = Math.max(Wd / SCREEN.w, Hd / SCREEN.h) * 1.04;
-      const k = easeInOut(clamp((zoom - ZOOM.start) / (ZOOM.end - ZOOM.start)));
-      z = zr * Math.pow(z1 / zr, k);
-      const w = (1 / zr - 1 / z) / (1 / zr - 1 / z1);
-      cx += (sx - cx) * w;
-      cy += (sy - cy) * w;
-      exact = false;
-    }
-    const round = exact ? Math.round : (v: number) => v;
-    const ox = round(Wd / 2 - cx * z);
-    const oy = round(Hd / 2 - cy * z);
-    g.setTransform(1, 0, 0, 1, 0, 0);
+  /** The glass and the sash, over the room, going as the camera gets to them. */
+  function drawGlass(z: number, c: [number, number], alpha: number) {
+    const k = S * z;
+    g.setTransform(k, 0, 0, k, (PEEK.x - WIN.x * S - c[0]) * z + Wd / 2, (PEEK.y - WIN.y * S - c[1]) * z + Hd / 2);
     g.globalAlpha = alpha;
+    const sg = g.createLinearGradient(WIN.x, WIN.y, WIN.x + WIN.w, WIN.y + WIN.h);
+    sg.addColorStop(0, "rgba(255, 236, 200, 0.07)");
+    sg.addColorStop(1, "rgba(255, 236, 200, 0)");
+    g.fillStyle = sg;
+    g.fillRect(WIN.x, WIN.y, WIN.w, WIN.h);
+    r(g, WIN.x, WIN.y, WIN.w, 1.5, "#d9c49a"); // the blind, pulled up
+    r(g, WIN.x, WIN.y + 12, WIN.w, 0.6, "#2a2026"); // the sash
+    g.globalAlpha = 1;
+  }
+
+  /** Inside: the room, then the screen, sharp. */
+  function drawRoom(t: number, z: number, c: [number, number], inWindow: boolean) {
+    const ox = Wd / 2 - c[0] * z;
+    const oy = Hd / 2 - c[1] * z;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.save();
+    if (inWindow) {
+      // still outside: only what the window shows
+      g.beginPath();
+      g.rect(ox + PEEK.x * z, oy + PEEK.y * z, PEEK.w * z, PEEK.h * z);
+      g.clip();
+    }
     // past the room's edges: more wall, more floor, in the dark
     const floor = Math.max(0, Math.min(Hd, oy + FLOOR_Y * z));
     r(g, 0, 0, Wd, floor, WALL);
     r(g, 0, floor, Wd, Hd - floor, FLOOR);
     g.imageSmoothingEnabled = false;
     g.drawImage(room.canvas, ox, oy, RW * z, RH * z);
-    const edge = g.createRadialGradient(Wd / 2, Hd / 2, Math.min(Wd, Hd) * 0.35, Wd / 2, Hd / 2, Math.max(Wd, Hd) * 0.75);
-    edge.addColorStop(0, "rgba(8, 8, 14, 0)");
-    edge.addColorStop(1, "rgba(8, 8, 14, 0.7)");
-    g.fillStyle = edge;
-    g.fillRect(0, 0, Wd, Hd);
-
-    // the screen: "saeculo", once the space bar's down
-    const sx = ox + SCREEN.x * z;
-    const sy = oy + SCREEN.y * z;
-    const sw = SCREEN.w * z;
-    const sh = SCREEN.h * z;
-    if (room.screenOn() && zoom !== null) {
-      const shown = clamp((zoom - PRESS.hit) / 380);
-      g.save();
-      g.globalAlpha = alpha * shown;
-      g.fillStyle = "#ece6dc";
-      g.textAlign = "center";
-      g.textBaseline = "middle";
-      g.font = `300 ${Math.max(4, sw * 0.12)}px ${face}`;
-      try {
-        g.letterSpacing = `${(sw * 0.12 * 0.32).toFixed(1)}px`;
-      } catch {
-        // older browsers: no tracking
-      }
-      g.shadowColor = "rgba(236, 230, 220, 0.45)";
-      g.shadowBlur = sw * 0.04;
-      g.fillText("saeculo", sx + sw / 2 + sw * 0.02, sy + sh / 2);
-      g.restore();
-    }
-
-    // and opens onto the desktop underneath
-    if (zoom !== null) {
-      const open = smooth(ZOOM.open, ZOOM.end - 80, zoom);
-      if (open > 0) {
-        g.globalCompositeOperation = "destination-out";
-        g.globalAlpha = open;
-        g.fillRect(sx, sy, sw, sh);
-        g.globalCompositeOperation = "source-over";
-      }
-    }
-    g.globalAlpha = 1;
+    drawDaw(g, ox + SCREEN.x * z, oy + SCREEN.y * z, SCREEN.w * z, SCREEN.h * z, t, face);
+    g.restore();
   }
 
   /** One car, left to right, its headlights across the ground floor. */
   function drawCar(t: number) {
-    const k = (t - 1000) / 1800;
+    const k = (t - 300) / 2000;
     if (k < 0 || k > 1) return;
     const x = -60 + k * (SW + 120);
     const y = ROAD + 8;
@@ -449,20 +426,44 @@ export function createScene(el: HTMLCanvasElement, onChange?: () => void): Scene
     r(g, x + 27, y + 7, 6, 3, "#0a0a0d");
   }
 
-  function frame(t: number, now: number, dt: number, press: number | null) {
-    room.update(t - T.room, dt, press);
-    if (t < T.room) {
-      drawOutside(t, now, true);
-      if (t > T.room - IN) drawRoom(null, smooth(T.room - IN, T.room, t));
-    } else drawRoom(press, 1);
+  function frame(t: number): Shot {
+    const L = zoomAt(t);
+    const z = Math.exp(L);
+    const c = centreAt(L);
+    // through the glass: the room, sharp, in the window; then only the room, once its frame's gone past the edges
+    const outside = L < Lw - Math.log(1.12);
+    if (outside) drawOutside(t, z, c);
+    drawRoom(t, z, c, outside);
+    const glass = 1 - smooth(Lw - 0.7, Lw - 0.15, L);
+    if (glass > 0) drawGlass(z, c, glass);
+
+    // the dark at the edges, going as the screen fills the view
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    const edges = 1 - smooth(Lw, Ls, L);
+    if (edges > 0) {
+      const edge = g.createRadialGradient(Wd / 2, Hd / 2, Math.min(Wd, Hd) * 0.35, Wd / 2, Hd / 2, Math.max(Wd, Hd) * 0.75);
+      edge.addColorStop(0, "rgba(8, 8, 14, 0)");
+      edge.addColorStop(1, `rgba(8, 8, 14, ${(0.6 * edges).toFixed(3)})`);
+      g.fillStyle = edge;
+      g.fillRect(0, 0, Wd, Hd);
+    }
+
+    // and the screen gives way to the desktop underneath
+    const open = smooth(T.open, T.end - 80, t);
+    if (open > 0) {
+      g.globalCompositeOperation = "destination-out";
+      g.globalAlpha = open;
+      g.fillRect(0, 0, Wd, Hd);
+      g.globalCompositeOperation = "source-over";
+      g.globalAlpha = 1;
+    }
+    return t >= T.open ? "screen" : L >= Lw - 0.25 ? "room" : "outside";
   }
 
   return {
     frame,
-    still: (pressed) => {
-      // lit, resting, the joint in hand; and once pressed, "saeculo" on the screen
-      room.update(READY_AT_STILL, 0, pressed ? PRESS.back[1] + 50 : null);
-      drawRoom(pressed ? PRESS.back[1] + 50 : null, 1);
+    still: () => {
+      frame(T.open - 1);
     },
     resize,
     destroy: () => {
@@ -471,6 +472,3 @@ export function createScene(el: HTMLCanvasElement, onChange?: () => void): Scene
     },
   };
 }
-
-/** The still picture's moment: lit, the hand down, the coal glowing. */
-const READY_AT_STILL = 2000;

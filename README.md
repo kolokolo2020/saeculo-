@@ -10,32 +10,39 @@ Windows-style buttons and taskbar), with four things on it.
 - **Game**: a small top-down neighbourhood where you find sounds and make a
   beat with them.
 
-A first visit opens with a short intro that plays by itself: the block at
-night, in the game's pixels. The camera goes down your building, past the
-dark windows and the fire escape, to the one window that's lit, and in
-through the glass (about 4 seconds). Then it stays in the room, seen from the
-back of it: the bedroom from the game, a bed, a rug, the tapes, the album
-cover on the wall, the lamp on, the laptop on the desk, and him in the
-desk chair, side on, leaned right back with his feet up on the desk (curly
-brown hair under on-ear headphones, a white tee, jeans, white socks in
-slides), lighting a joint and smoking it, slowly, over and over. Once it's
-lit, "press any key" (on a phone, "tap to play") comes up. A key or a tap:
-he stops, takes his feet down, sits up and presses the laptop's space bar; the beat starts, "saeculo" comes up on the
-screen, and the camera goes into the screen, which opens onto the desktop
-with Beats open. That key is also what lets sound start, so the intro is
-silent until then. A click or key on the way in hurries it to the room;
-Skip or Esc skips it. It plays once per browser, and the clock menu in the
-taskbar replays it. Beat pages (`/beat/<id>`) and old share links
-(`/#track=<id>`) skip it. With reduced
-motion or still visuals it's one still picture of the room; a key puts
-"saeculo" on the screen, then a quick fade. Everything is drawn on canvas
-(the building and the room once, small; each frame copies what the camera
-sees and draws the person and the smoke) and the sounds are synthesized.
-Code: `src/components/intro/` (`BlockIntro.tsx` runs the sequence, input
-and the music; `block.ts` draws the block and the camera; `room.ts` the
-room and him; `city.ts` the sounds; `block.module.css` the
-styles). The earlier cigarette intro (`BootIntro.tsx`, `scene.ts`,
-`sounds.ts`, `intro.module.css`) is still in the folder, unused.
+A first visit opens with a short intro that plays by itself, one straight
+push in, about 7 seconds: the block at night, in the game's pixels, seen
+from across the street; the camera goes straight in to the one lit window,
+through the glass (the room drawn sharp inside the frame, the glass going
+as it passes), across the bedroom from the game (the bed, the rug, the
+tapes, the album cover on the wall, the lamp on, the empty desk chair,
+headphones put down) to the laptop open on the desk, and into its screen.
+On the screen, music software is open on a finished beat, the arrangement
+view: the beat's real name, tempo and key along the top with the
+transport and the time, the bar ruler, and the tracks, the instruments
+(keys, strings, lead), then the bass (bass, 808), then the drums (kick,
+snare, hi-hat, perc), with their clips across 32 bars (notes, the 808's
+waveform, the drum hits), meters moving, and the playhead running at the
+beat's tempo. It's drawn live at whatever size the camera shows it, so
+it's sharp all the way in. Then the screen gives way to the desktop with
+Beats open. Nothing to press. Sound needs a gesture: a click or a key on
+the way starts the beat (from the laptop, muffled, opening up as the camera
+reaches the screen) and hurries the push along; if the page has already had
+one (a replay from the clock menu), the beat starts by itself in the room;
+otherwise it lands quiet with the beat ready in the player. Skip or Esc
+skips it. It plays once per browser, and the clock menu in the taskbar
+replays it. Beat pages (`/beat/<id>`) and old share links (`/#track=<id>`)
+skip it. With reduced motion or still visuals it's one still picture of
+the screen, close up, for a couple of seconds, then a quick fade. The
+building and the room are painted once, small; each frame draws them
+through one camera (in the room's pixels; the street is scaled to where
+the window shows the room), and the screen over them. Code:
+`src/components/intro/` (`BlockIntro.tsx` runs it, input and the music;
+`block.ts` the street and the camera; `room.ts` the room; `daw.ts` the
+music software on the screen; `block.module.css` the styles). The earlier
+intros' files (`BootIntro.tsx`, `scene.ts`, `sounds.ts`,
+`intro.module.css`, and the night sounds in `city.ts`) are still in the
+folder, unused.
 
 ## Beats
 
