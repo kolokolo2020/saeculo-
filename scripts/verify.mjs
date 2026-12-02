@@ -27,7 +27,7 @@ const errors = [];
 
 const browser = await chromium.launch({ executablePath: CHROME, args: ["--autoplay-policy=no-user-gesture-required"] });
 
-async function open({ seen = true, viewport = { width: 1366, height: 800 }, hash = "", reduced = false, mobile = false, init, now, path = "/" } = {}) {
+async function open({ seen = true, viewport = { width: 1366, height: 800 }, hash = "", reduced = false, mobile = false, init, now, path = "/", gestures = false } = {}) {
   const ctx = await browser.newContext({
     viewport,
     reducedMotion: reduced ? "reduce" : "no-preference",
@@ -42,6 +42,14 @@ async function open({ seen = true, viewport = { width: 1366, height: 800 }, hash
     },
     [seen, init ?? null],
   );
+  // like a real first visit: no click or key yet until there is one (automation
+  // otherwise counts the page as already clicked)
+  if (gestures)
+    await ctx.addInitScript(() => {
+      let active = false;
+      for (const t of ["pointerdown", "keydown", "touchstart"]) addEventListener(t, () => (active = true), true);
+      Object.defineProperty(Navigator.prototype, "userActivation", { get: () => ({ hasBeenActive: active, isActive: active }) });
+    });
   const page = await ctx.newPage();
   // a fixed date (Date.now, new Date) for date-dependent things like "new" tags
   if (now) await page.clock.setFixedTime(new Date(now));
@@ -73,7 +81,7 @@ const hold = async (page, key, ms) => {
 try {
   // ---------------------------------------------------------------- intro
   {
-    const { ctx, page } = await open({ seen: false });
+    const { ctx, page } = await open({ seen: false, gestures: true });
     const intro = page.getByRole("dialog", { name: "Intro" });
     check("first visit: intro shows", await intro.isVisible());
     check(
@@ -85,49 +93,46 @@ try {
       })) === "rgb(7, 11, 28)",
     );
     const ph = () => intro.getAttribute("data-phase").catch(() => null);
-    check("intro: plays by itself, from the sky down the building", ["sky", "descend", "window"].includes(await ph()));
-    check("intro: no sound before a key", (await audio(page)).paused);
-    /** The share of the intro's canvas that's warm light (the lit window, the lamp, the room). */
-    const warm = () =>
+    check("intro: plays by itself, from outside the building", (await ph()) === "outside");
+    check("intro: nothing to press (no prompt)", (await page.getByRole("button", { name: /press any key|tap to play/i }).count()) === 0);
+    check("intro: no sound without a click or a key", (await audio(page)).paused);
+    /** The share of the intro's canvas in the music software's clip colours (the purple bass, the green drums). */
+    const clips = () =>
       page.evaluate(() => {
         const c = document.querySelector('[role="dialog"] canvas');
         const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
         let n = 0;
-        for (let i = 0; i < d.length; i += 16) if (d[i] > 150 && d[i] - d[i + 2] > 50) n++;
+        for (let i = 0; i < d.length; i += 16) {
+          const [r, g, b] = [d[i], d[i + 1], d[i + 2]];
+          if ((b > 140 && b - r > 25 && b - g > 40) || (g > 120 && g - r > 40 && g - b > 10)) n++;
+        }
         return n / (d.length / 16);
       });
-    const skyWarm = await warm();
-    await page.waitForFunction(() => document.querySelector('[role="dialog"]')?.dataset.phase === "room", null, { timeout: 6000 }).catch(() => {});
-    check("intro: then in through the lit window, into the room", (await ph()) === "room");
-    const roomWarm = await warm();
-    check("intro: the room is lamp-lit, warm against the night", roomWarm > skyWarm, `${skyWarm.toFixed(4)} → ${roomWarm.toFixed(4)}`);
-    check("intro: the key isn't asked for yet (they're lighting up)", (await intro.getAttribute("data-ready")) !== "true");
+    const outsideClips = await clips();
     /** Two frames of the canvas, apart: is anything moving? */
     const moving = async () => {
       const a = await page.evaluate(() => document.querySelector('[role="dialog"] canvas').toDataURL());
-      await page.waitForTimeout(400);
+      await page.waitForTimeout(250);
       return a !== (await page.evaluate(() => document.querySelector('[role="dialog"] canvas').toDataURL()));
     };
-    await page.waitForTimeout(2200);
-    check("intro: then a key is asked for", (await intro.getAttribute("data-ready")) === "true" && (await page.getByRole("button", { name: /press any key/i }).isVisible()));
-    check("intro: the room stays, the smoke keeps moving", (await ph()) === "room" && (await moving()));
-    check("intro: still no sound", (await audio(page)).paused);
+    check("intro: the camera's moving (a straight push in)", await moving());
+    await page.waitForFunction(() => document.querySelector('[role="dialog"]')?.dataset.phase === "room", null, { timeout: 6000 }).catch(() => {});
+    check("intro: then through the lit window, into the room", (await ph()) === "room");
+    await page.waitForTimeout(1600);
+    const roomClips = await clips();
+    check("intro: on to the laptop: the music software, the tracks laid out", roomClips > outsideClips * 4 && roomClips > 0.008, `${outsideClips.toFixed(4)} → ${roomClips.toFixed(4)}`);
+    check("intro: still going, no stop in the room", (await ph()) === "room" && (await moving()));
     if (axeSource) {
       await page.addScriptTag({ content: axeSource });
       const v = await page.evaluate(async () => (await window.axe.run(document.querySelector('[role="dialog"]'), { resultTypes: ["violations"] })).violations.map((x) => `${x.id} (${x.nodes.length})`));
       check("axe: no violations on the intro", v.length === 0, v.join(", "));
     }
-    await page.keyboard.press("a");
-    await page.waitForTimeout(300);
-    check("intro: a key: they stop and lean over", (await ph()) === "press" && (await intro.getAttribute("data-screen")) !== "saeculo");
-    await page.waitForTimeout(1100);
-    check("intro: the space bar: the beat starts, saeculo on the screen", !(await audio(page)).paused && (await intro.getAttribute("data-screen")) === "saeculo");
-    await page.waitForTimeout(500);
-    check("intro: then into the screen, the desktop there behind it", (await ph()) === "screen" && (await page.getByTestId("window-beats").isVisible()));
-    await page.waitForTimeout(2000);
-    check("intro: lands on the desktop with Beats open", (await intro.count()) === 0 && (await page.getByTestId("window-beats").isVisible()));
+    await page.waitForFunction(() => document.querySelector('[role="dialog"]')?.dataset.phase === "screen", null, { timeout: 5000 }).catch(() => {});
+    check("intro: into the screen, the desktop there behind it", (await ph()) === "screen" && (await page.getByTestId("window-beats").isVisible()));
+    await page.waitForTimeout(1300);
+    check("intro: lands on the desktop with Beats open, by itself", (await intro.count()) === 0 && (await page.getByTestId("window-beats").isVisible()));
     check("intro: remembered", (await page.evaluate(() => localStorage.getItem("saeculo-intro-seen"))) === "1");
-    check("intro: music carries on after it", !(await audio(page)).paused);
+    check("intro: no click, no sound (the beat waits in the player)", (await audio(page)).paused);
     await page.reload({ waitUntil: "networkidle" });
     await page.waitForTimeout(400);
     check("returning visit: no intro", (await page.getByRole("dialog", { name: "Intro" }).count()) === 0);
@@ -135,10 +140,9 @@ try {
     await page.getByRole("menuitem", { name: "Replay intro" }).click();
     await page.getByRole("dialog", { name: "Intro" }).waitFor({ timeout: 5000 }).catch(() => {});
     check("replay intro from the clock menu", await page.getByRole("dialog", { name: "Intro" }).isVisible());
-    await page.waitForTimeout(300);
-    await page.mouse.click(683, 400);
-    await page.waitForTimeout(1300);
-    check("intro: a click on the way in hurries it to the room", (await ph()) === "room");
+    await page.waitForFunction(() => document.querySelector('[role="dialog"]')?.dataset.phase === "room", null, { timeout: 6000 }).catch(() => {});
+    await page.waitForTimeout(200);
+    check("replay: the beat starts by itself in the room (the page has had a click)", !(await audio(page)).paused);
     await page.getByRole("button", { name: /skip/i }).click();
     await page.waitForTimeout(500);
     check("intro: skip lands on the desktop with Beats open, music on", (await page.getByRole("dialog", { name: "Intro" }).count()) === 0 && (await page.getByTestId("window-beats").isVisible()) && !(await audio(page)).paused);
@@ -154,18 +158,27 @@ try {
     await ctx.close();
   }
   {
+    const { ctx, page } = await open({ seen: false, gestures: true });
+    const intro = page.getByRole("dialog", { name: "Intro" });
+    await page.waitForTimeout(200);
+    await page.mouse.click(683, 400);
+    await page.waitForTimeout(300);
+    check("intro: a click on the way starts the beat", !(await audio(page)).paused && (await intro.count()) === 1);
+    await page.waitForTimeout(3300);
+    check("intro: and hurries it in, to the desktop, music on", (await intro.count()) === 0 && (await page.getByTestId("window-beats").isVisible()) && !(await audio(page)).paused);
+    await ctx.close();
+  }
+  {
     const { ctx, page } = await open({ seen: false, mobile: true, viewport: { width: 390, height: 844 } });
     const intro = page.getByRole("dialog", { name: "Intro" });
     check("intro on a phone: fits the screen", (await page.evaluate(() => document.documentElement.scrollWidth)) <= 390);
-    // (the prompt is in the page but see-through until then, so wait on the attribute)
-    await page.waitForFunction(() => document.querySelector('[role="dialog"]')?.dataset.ready === "true", null, { timeout: 9000 }).catch(() => {});
-    check("intro on a phone: asks for a tap in the room", (await intro.getAttribute("data-phase")) === "room" && (await page.getByRole("button", { name: /tap to play/i }).isVisible()));
-    await page.getByRole("button", { name: /tap to play/i }).tap();
-    await page.waitForTimeout(1500);
-    check("intro on a phone: the tap presses space, the beat on", (await intro.getAttribute("data-screen")) === "saeculo" && !(await audio(page)).paused);
-    await page.getByRole("button", { name: /skip/i }).tap();
-    await page.waitForTimeout(500);
-    check("intro on a phone: skip lands on the desktop, music on", (await intro.count()) === 0 && !(await audio(page)).paused);
+    await page.waitForFunction(() => document.querySelector('[role="dialog"]')?.dataset.phase === "room", null, { timeout: 6000 }).catch(() => {});
+    check("intro on a phone: into the room by itself", (await intro.getAttribute("data-phase")) === "room");
+    await page.locator('[role="dialog"]').tap({ position: { x: 195, y: 500 } });
+    await page.waitForTimeout(300);
+    check("intro on a phone: a tap starts the beat", !(await audio(page)).paused);
+    await page.waitForTimeout(3500);
+    check("intro on a phone: lands on the desktop, music on", (await intro.count()) === 0 && !(await audio(page)).paused);
     await ctx.close();
   }
 
@@ -322,15 +335,13 @@ try {
     const { ctx, page } = await open({ seen: false, reduced: true });
     const intro = page.getByRole("dialog", { name: "Intro" });
     const still = () => page.evaluate(() => document.querySelector('[role="dialog"] canvas').toDataURL());
+    await page.evaluate(() => document.fonts.ready);
     const first = await still();
-    await page.waitForTimeout(700);
-    check("reduced motion: one still picture of the room, nothing moving", (await intro.isVisible()) && (await intro.getAttribute("data-phase")) === "room" && first === (await still()));
-    check("reduced motion: a key asked for straight away", await page.getByRole("button", { name: /press any key/i }).isVisible());
-    await page.keyboard.press("a");
     await page.waitForTimeout(300);
-    check("reduced motion: a key puts saeculo on the screen", (await intro.getAttribute("data-screen")) === "saeculo" && first !== (await still()));
-    await page.waitForTimeout(2300);
-    check("reduced motion: a short, still intro, then in", (await page.getByRole("dialog", { name: "Intro" }).count()) === 0 && !(await audio(page)).paused);
+    check("reduced motion: one still picture of the screen, nothing moving", (await intro.isVisible()) && first === (await still()));
+    check("reduced motion: nothing to press", (await page.getByRole("button", { name: /press any key/i }).count()) === 0);
+    await page.waitForTimeout(2600);
+    check("reduced motion: a short, still intro, then in by itself", (await page.getByRole("dialog", { name: "Intro" }).count()) === 0 && (await page.getByTestId("window-beats").isVisible()));
     await ctx.close();
   }
   {

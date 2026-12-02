@@ -1,5 +1,5 @@
 /* The intro (BlockIntro.tsx): the block at night, the lit window, the room,
-   the laptop. Everything here sits above the desktop and is gone after. */
+   the laptop's screen. Everything here sits above the desktop and is gone after. */
 
 .root {
   position: fixed;
@@ -46,57 +46,6 @@
   opacity: 0;
 }
 
-/* ------------------------------------------------------------ the prompt */
-
-/* low down, under the desk, once the joint's lit */
-.prompt {
-  position: absolute;
-  inset: auto 0 max(7%, env(safe-area-inset-bottom));
-  display: flex;
-  justify-content: center;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.9s ease-out;
-}
-[data-ready="true"][data-phase="room"] .prompt {
-  opacity: 1;
-  pointer-events: auto;
-}
-.enter {
-  position: relative;
-  margin-top: 30px;
-  padding: 10px 16px;
-  border: 0;
-  background: none;
-  font-size: 11px;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-  color: #aba496;
-  text-shadow: 0 0 12px rgba(8, 8, 14, 0.9);
-  transition: color 0.2s;
-}
-.enter:hover,
-.enter:focus-visible {
-  color: #ece6dc;
-}
-.enter::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: 4px;
-  width: 22px;
-  height: 1px;
-  margin-left: -11px;
-  background: rgba(217, 211, 201, 0.4);
-  animation: breathe 2.8s ease-in-out infinite;
-}
-@keyframes breathe {
-  50% {
-    transform: scaleX(2.2);
-    opacity: 0.25;
-  }
-}
-
 /* ------------------------------------------------------------ skip */
 
 .skip {
@@ -116,13 +65,4 @@
 .skip:hover,
 .skip:focus-visible {
   color: #ece6dc;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .enter::after {
-    animation: none;
-  }
-}
-.still .enter::after {
-  animation: none;
 }
