@@ -5,7 +5,12 @@ The site for saeculo's music: an old desktop drawn flat and clean
 Windows-style buttons and taskbar) on blue, with five things on it. The
 wallpaper is saeculo's photo of the cat in the snow (by night, the same
 photo gone blue: `public/wallpaper/`), on the right beside the windows,
-under a fine dot screen; night turns the whole desktop indigo. The two
+under a fine dot screen; night turns the whole desktop indigo. By day
+the windows and the taskbar are a cool white-blue (no beige). On phones
+the photo goes soft and a little dim behind the icons, like a phone's
+home screen, so they read anywhere on it; a phone on its side gets the
+icons in one row along the top. The game is set apart from the music by
+a short line. The two
 players, Songs and Beats, are deep indigo glass over their cover,
 blurred.
 

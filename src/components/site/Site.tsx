@@ -164,9 +164,11 @@ export default function Site({ initialTrackId }: { initialTrackId?: string } = {
 
         <nav
           aria-label="Desktop"
-          className="absolute top-[42%] left-1/2 grid -translate-x-1/2 -translate-y-1/2 grid-cols-2 gap-x-8 gap-y-6 sm:top-4 sm:left-3 sm:translate-x-0 sm:translate-y-0 sm:grid-cols-1 sm:gap-3"
+          className="desk-nav absolute top-[42%] left-1/2 grid -translate-x-1/2 -translate-y-1/2 grid-cols-2 gap-x-8 gap-y-6 sm:top-4 sm:left-3 sm:translate-x-0 sm:translate-y-0 sm:grid-cols-1 sm:gap-3"
         >
-          {ICONS.map(({ id, label, Icon }) => (
+          {ICONS.map(({ id, label, Icon }) => [
+            // the game is apart from the music: a line, then the game
+            id === "game" && <span key="sep" className="desk-sep" aria-hidden />,
             <button
               key={id}
               className="desk-icon"
@@ -176,8 +178,8 @@ export default function Site({ initialTrackId }: { initialTrackId?: string } = {
             >
               <Icon size={48} />
               <span>{label}</span>
-            </button>
-          ))}
+            </button>,
+          ])}
         </nav>
 
         <Window id="songs" width={760} height={900} icon={<SongsIcon size={16} />}>
