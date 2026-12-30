@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { CloseGlyph, PlayGlyph, StopGlyph } from "@/components/site/Icons";
 import { TRACKS } from "@/data/tracks";
 import { formatTime } from "@/lib/audio";
-import Assist from "./Assist";
+import HelperChat from "./HelperChat";
 import { applyPart, humanize, type AssistOpts, type Part } from "./assist";
 import Browser from "./Browser";
 import { render, type Engine } from "./engine";
@@ -26,22 +26,20 @@ import { encodeWav } from "./wav";
 // the channel rack, and a bottom panel with the piano roll, the mixer and
 // the song. Everything edits one project, which autosaves in the browser.
 
-type Tab = "assist" | "pads" | "roll" | "mixer" | "song";
+type Tab = "pads" | "roll" | "mixer" | "song";
 /** On a phone, one thing at a time. */
-type View = "assist" | "pads" | "rack" | "notes" | "mixer" | "song" | "sounds";
+type View = "pads" | "rack" | "notes" | "mixer" | "song" | "sounds";
 const VIEWS: [View, string][] = [
-  ["assist", "helper"],
-  ["pads", "pads"],
   ["rack", "steps"],
   ["notes", "notes"],
+  ["pads", "pads"],
   ["mixer", "mix"],
   ["song", "song"],
   ["sounds", "sounds"],
 ];
 const TABS: [Tab, string][] = [
-  ["assist", "helper"],
-  ["pads", "pads"],
   ["roll", "piano roll"],
+  ["pads", "pads"],
   ["mixer", "mixer"],
   ["song", "song"],
 ];
@@ -98,8 +96,10 @@ export default function Studio({
   // start on something with notes, so the keyboard plays a tune rather than a kick
   const [selected, setSelected] = useState<string | null>((engine.project.channels.find(isMelodic) ?? engine.project.channels[0])?.id ?? null);
   const [rollCh, setRollCh] = useState<string | null>(engine.project.channels.find(isMelodic)?.id ?? null);
-  const [tab, setTab] = useState<Tab>("assist");
-  const [view, setView] = useState<View>("assist");
+  // you build it: the grid and the piano roll come first; the helper's a button away
+  const [tab, setTab] = useState<Tab>("roll");
+  const [view, setView] = useState<View>("rack");
+  const [helper, setHelper] = useState(false);
   const [narrow, setNarrow] = useState(() => window.matchMedia("(max-width: 767px)").matches);
   const [lit, setLit] = useState<string[]>([]);
   const [sounds, setSounds] = useState(false);
@@ -509,7 +509,10 @@ export default function Studio({
     const typing = !!el.closest("input, select, textarea");
     if (e.key === "Escape") {
       e.stopPropagation();
-      onClose();
+      if (helper) {
+        setHelper(false);
+        root.current?.focus();
+      } else onClose();
     } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !typing) {
       e.preventDefault();
       undo();
@@ -601,10 +604,25 @@ export default function Studio({
     />
   );
 
+  const helperPanel = helper && (
+    <HelperChat
+      project={project}
+      pattern={shownPattern}
+      selectedName={selected ? (voiceById(project.channels.find((c) => c.id === selected)?.voice ?? "")?.name ?? null) : null}
+      onWrite={write}
+      onBeat={beat}
+      onHumanize={humanizeSelected}
+      onTempo={(bpm) => edit((p) => void (p.tempo = bpm))}
+      onUndo={undo}
+      onClose={() => {
+        setHelper(false);
+        root.current?.focus();
+      }}
+    />
+  );
+
   const panel = (t: Tab) =>
-    t === "assist" ? (
-      <Assist project={project} pattern={shownPattern} onWrite={write} onBeat={beat} selectedName={liveCh ? (voiceById(liveCh.voice)?.name ?? null) : null} onHumanize={humanizeSelected} />
-    ) : t === "pads" ? (
+    t === "pads" ? (
       <Pads project={project} tempo={project.tempo} playing={playing} rec={rec} onHit={hit} onRec={toggleRec} onChop={chop} onFlip={flip} lit={lit} />
     ) : t === "roll" ? (
       <PianoRoll
@@ -785,6 +803,15 @@ export default function Studio({
           </div>
         </details>
         <div className="ml-auto flex items-center gap-1.5">
+          <button
+            className={`${chip} flex items-center gap-1`}
+            aria-pressed={helper}
+            onClick={() => setHelper(!helper)}
+            data-testid="studio-helper"
+            title="Optional: a helper that writes chords, bass, melodies and drums when you ask"
+          >
+            <span aria-hidden className="text-[#b1a3e6]">✦</span> helper
+          </button>
           {onRoom && (
             <button className={`${chip} max-md:hidden`} onClick={onRoom} data-testid="studio-to-game" title="Walk out of the studio into the game">
               into the game
@@ -828,8 +855,8 @@ export default function Studio({
       {narrow ? (
         <>
           {/* a phone: one thing at a time, the bar along the bottom picks it */}
-          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3" role="tabpanel" aria-label={VIEWS.find(([v]) => v === view)?.[1]} data-testid={`studio-view-${view}`}>
-            {view === "assist" && panel("assist")}
+          {helper && <div className="flex min-h-0 flex-1 flex-col px-2 pb-2">{helperPanel}</div>}
+          <div className={`${helper ? "hidden" : ""} min-h-0 flex-1 overflow-y-auto px-3 pb-3`} role="tabpanel" aria-label={VIEWS.find(([v]) => v === view)?.[1]} data-testid={`studio-view-${view}`}>
             {view === "pads" && panel("pads")}
             {view === "rack" && rack}
             {view === "notes" && (
@@ -842,9 +869,12 @@ export default function Studio({
             {view === "song" && panel("song")}
             {view === "sounds" && <div className="flex h-full min-h-[60vh] flex-col">{browser}</div>}
           </div>
-          <nav className="deck-nav grid shrink-0 grid-cols-7" role="tablist" aria-label="Studio" data-testid="studio-nav">
+          <nav className="deck-nav grid shrink-0 grid-cols-6" role="tablist" aria-label="Studio" data-testid="studio-nav">
             {VIEWS.map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={view === id} className="deck-nav-btn" onClick={() => setView(id)} data-testid={`studio-nav-${id}`}>
+              <button key={id} role="tab" aria-selected={view === id && !helper} className="deck-nav-btn" onClick={() => {
+                  setView(id);
+                  setHelper(false);
+                }} data-testid={`studio-nav-${id}`}>
                 <span aria-hidden className="deck-nav-dot" />
                 {label}
               </button>
@@ -882,6 +912,7 @@ export default function Studio({
               </div>
             </section>
           </div>
+          {helper && <div className="flex h-[70vh] shrink-0 flex-col lg:h-auto lg:w-[360px]">{helperPanel}</div>}
         </div>
       )}
     </div>

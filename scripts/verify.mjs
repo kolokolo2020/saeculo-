@@ -1313,19 +1313,42 @@ try {
     await page.waitForTimeout(1600);
     check("studio icon: opens the sampler, no game first", (await page.getByTestId("studio").isVisible()) && (await page.getByTestId("game-menu").count()) === 0);
     check("studio icon: pressed while it's open", (await page.getByTestId("icon-studio").getAttribute("aria-pressed")) === "true");
-    await page.getByTestId("assist-mood-cold").click();
-    await page.getByTestId("assist-beat").click();
-    await page.waitForTimeout(600);
+    // you build it: the grid and the piano roll first, the helper only when asked for
+    check("studio: opens on your own grid and the piano roll, no helper", (await page.getByTestId("studio-tab-roll").getAttribute("aria-selected")) === "true" && (await page.getByTestId("studio-helper-panel").count()) === 0);
+    await page.getByTestId("studio-helper").click();
+    const ask = async (q) => {
+      await page.getByTestId("helper-input").fill(q);
+      await page.getByTestId("helper-send").click();
+      await page.waitForTimeout(300);
+      return page.getByTestId("helper-log").locator("p").last().innerText();
+    };
+    check("helper: knows the chords in the key", (await ask("what chords fit?")).includes("Fm, G°, A♭, B♭m, Cm, D♭, E♭"));
+    const chordsBefore = (await page.evaluate(() => window.__game.studio())).project.channels.length;
+    await ask("dark chords on strings");
     let st = await page.evaluate(() => window.__game.studio());
+    check("helper: writes chords on the instrument asked for", st.project.channels.some((c) => c.voice === "strings" && (st.project.patterns[0].notes[c.id] ?? []).length >= 4) && st.project.channels.length >= chordsBefore, st.project.channels.map((c) => c.voice).join(","));
+    check("helper: says what it isn't", (await page.getByTestId("studio-helper-panel").innerText()).includes("no AI service"));
+    await ask("write me a whole cold trap beat");
+    await page.waitForTimeout(300);
+    st = await page.evaluate(() => window.__game.studio());
     const pat = st.project.patterns[0];
     const stepsOn = Object.values(pat.steps ?? {}).flat().filter(Boolean).length;
     const notes = Object.values(pat.notes ?? {}).flat().length;
     check("helper: writes a whole beat (drums and notes), at the mood's tempo, playing", st.playing && st.project.tempo === 140 && stepsOn >= 8 && notes >= 8, `${st.project.tempo} bpm, ${stepsOn} hits, ${notes} notes`);
     const before = JSON.stringify(st.project.patterns[0].notes);
-    await page.getByTestId("assist-melody").click();
-    await page.waitForTimeout(300);
+    await ask("a busier melody");
     st = await page.evaluate(() => window.__game.studio());
     check("helper: a new melody take changes the notes", JSON.stringify(st.project.patterns[0].notes) !== before);
+    // all the options, as a form
+    await page.getByTestId("helper-options").click();
+    check("helper: every option as a form too", await page.getByTestId("assist-chords").isVisible());
+    if (axeSource) {
+      await page.addScriptTag({ content: axeSource });
+      const hv = await page.evaluate(async () => (await window.axe.run(document, { resultTypes: ["violations"] })).violations.map((x) => `${x.id} (${x.nodes.length}): ${x.nodes.map((n) => n.target).join(" ")}`));
+      check("axe: no violations with the helper open", hv.length === 0, hv.join(", "));
+    }
+    await page.keyboard.press("Escape");
+    check("helper: Esc closes it, the studio stays", (await page.getByTestId("studio-helper-panel").count()) === 0 && (await page.getByTestId("studio").isVisible()));
     await page.getByTestId("studio-tab-pads").click();
     const room = 16 - st.project.channels.length;
     await page.getByTestId("pads-chop").click();
@@ -1353,8 +1376,11 @@ try {
     await page.waitForTimeout(400);
     await page.getByTestId("icon-studio").tap();
     await page.waitForTimeout(1600);
-    check("phone studio: the bottom bar", (await page.getByTestId("studio-nav").isVisible()) && (await page.getByTestId("studio-view-assist").isVisible()));
-    await page.getByTestId("assist-beat").tap();
+    check("phone studio: the bottom bar, opening on the steps", (await page.getByTestId("studio-nav").isVisible()) && (await page.getByTestId("studio-view-rack").isVisible()));
+    await page.getByTestId("studio-helper").tap();
+    check("phone studio: the helper takes the screen", await page.getByTestId("helper-input").isVisible());
+    await page.getByTestId("helper-quick-whole-beat").tap();
+    await page.waitForTimeout(300);
     await page.getByTestId("studio-nav-pads").tap();
     await page.waitForTimeout(300);
     const pad = await page.getByTestId("pad-0").boundingBox();

@@ -408,17 +408,22 @@ the **Studio** icon on the desktop opens it without the game: same
 projects, same tapes, and **into the game** walks you out of it into the
 neighbourhood; closing it goes back to the desktop. It wears the site's
 indigo, and on phones it's one panel at a time with a bar along the
-bottom (helper, pads, steps, notes, mix, song, sounds).
+bottom (steps, notes, pads, mix, song, sounds).
 
-- **Helper:** pick a mood (late night, rainy, cold, drill, soul, dream)
-  and **write me a beat**, or write one part at a time: chords
-  (a progression in the key, the instrument, how they're played: held,
-  halves, stabs or an arpeggio, triads or 7ths), a bassline (roots,
-  bounce or walking), a melody (a motif and its answer, chord tones on
-  the strong beats; sparse to busy) and drums (a groove for the mood).
-  Each press writes a new take; **loosen up** humanizes the selected
-  channel's velocities. It's music theory and dice in the browser
-  (`studio/assist.ts`), not an online AI: nothing is sent anywhere.
+- **You build it:** the studio opens on the step grid and the piano
+  roll (on phones, the steps). Everything below is yours to do by hand.
+- **Helper (optional):** **✦ helper** in the top bar opens a chat beside
+  the editor (on phones it takes the screen until you pick a section). Ask
+  for a part in your own words ("dark trap chords on strings", "a bouncy
+  808 bassline", "busier melody on flute", "drill drums", "write me a whole
+  lofi beat", "faster", "loosen it up", "again") and it writes a take into
+  the pattern you're on for you to change; "what chords fit?" names the
+  chords in your key. **all options** shows the same thing as a form:
+  six moods, the progression, instruments, how chords are played (held,
+  halves, stabs, arpeggio; triads, 7ths, 9ths), bass style, how busy the
+  melody is. It's built in (`studio/chat.ts` reads the words,
+  `studio/assist.ts` writes the music): rules and dice, not an AI service,
+  so it answers instantly and nothing typed leaves the page. Esc closes it.
 - **Pads:** 16 pads for the rack's drums and chops, hit harder towards the
   top; 1–8 on the keyboard (Shift for soft); note repeat at 1/8 or 1/16;
   **rec** writes hits into the pattern. **Sample a beat:** pick one of

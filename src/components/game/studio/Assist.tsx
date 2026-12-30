@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { INSTRUMENTS, moodById, MOODS, progName, rng, type AssistOpts, type BassStyle, type ChordRhythm, type Part } from "./assist";
+import { INSTRUMENTS, moodById, MOODS, progName, type BassStyle, type ChordRhythm, type Part } from "./assist";
+import { chatStateFor, type ChatState } from "./chat";
 import { PATTERN_NAMES, type Project } from "./project";
 import { KEY_NAMES, SCALES } from "./scales";
 import { chip } from "./ui";
@@ -34,6 +34,8 @@ const sel = "rounded-[6px] border border-[#343b55] bg-[#12152a] px-1.5 py-1 text
 export default function Assist({
   project,
   pattern,
+  state,
+  onState,
   onWrite,
   onBeat,
   selectedName,
@@ -41,52 +43,35 @@ export default function Assist({
 }: {
   project: Project;
   pattern: number;
-  /** Write one part, or all of them, with these choices and this seed. */
-  onWrite: (part: Part | "all", opts: AssistOpts, seed: number) => void;
+  /** The helper's choices, shared with its chat. */
+  state: ChatState;
+  onState: (s: ChatState) => void;
+  /** Write one part with the choices as they are. */
+  onWrite: (part: Part) => void;
   /** A whole beat in this mood: tempo, swing and scale too. */
-  onBeat: (opts: AssistOpts, seed: number) => void;
+  onBeat: () => void;
   /** The channel picked in the rack, by name, for "loosen up". */
   selectedName: string | null;
   onHumanize: () => void;
 }) {
-  const [moodId, setMoodId] = useState(MOODS[0].id);
-  const mood = moodById(moodId);
-  const [progI, setProgI] = useState(0);
-  const [chordVoice, setChordVoice] = useState(mood.chords);
-  const [rhythm, setRhythm] = useState<ChordRhythm>(mood.rhythm);
-  const [size, setSize] = useState<3 | 4 | 5>(mood.size);
-  const [bassVoice, setBassVoice] = useState(mood.bass);
-  const [bassStyle, setBassStyle] = useState<BassStyle>(mood.bassStyle);
-  const [leadVoice, setLeadVoice] = useState(mood.lead);
-  const [density, setDensity] = useState(0.5);
-  const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9));
-
-  const chooseMood = (id: string) => {
-    const m = moodById(id);
-    setMoodId(id);
-    setProgI(0);
-    setChordVoice(m.chords);
-    setRhythm(m.rhythm);
-    setSize(m.size);
-    setBassVoice(m.bass);
-    setBassStyle(m.bassStyle);
-    setLeadVoice(m.lead);
-  };
-
-  const prog = mood.progs[progI % mood.progs.length];
-  const opts: AssistOpts = { mood, prog, chordVoice, rhythm, size, bassVoice, bassStyle, leadVoice, density, groove: mood.groove };
-  // every press rolls new dice, so "again" sounds different
-  const roll = () => {
-    const next = Math.floor(rng(seed)() * 1e9) + 1;
-    setSeed(next);
-    return next;
-  };
-  const write = (part: Part | "all") => onWrite(part, opts, roll());
+  const { mood, progI, chordVoice, rhythm, size, bassVoice, bassStyle, leadVoice, density } = state;
+  const moodId = mood.id;
+  const set = (p: Partial<ChatState>) => onState({ ...state, ...p });
+  const chooseMood = (id: string) => onState({ ...chatStateFor(moodById(id)), density });
+  const setProgI = (i: number) => set({ progI: i });
+  const setChordVoice = (v: string) => set({ chordVoice: v });
+  const setRhythm = (v: ChordRhythm) => set({ rhythm: v });
+  const setSize = (v: 3 | 4 | 5) => set({ size: v });
+  const setBassVoice = (v: string) => set({ bassVoice: v });
+  const setBassStyle = (v: BassStyle) => set({ bassStyle: v });
+  const setLeadVoice = (v: string) => set({ leadVoice: v });
+  const setDensity = (v: number) => set({ density: v });
+  const write = (part: Part) => onWrite(part);
 
   return (
     <div className="flex flex-col gap-3 text-[12.5px] text-[#aab3ca]" data-testid="studio-assist">
       <p className="text-[12px] leading-snug">
-        The helper writes parts for you in <span className="text-[#e9edf6]">{KEY_NAMES[project.key]} {SCALES[project.scale]?.name}</span>, into pattern{" "}
+        Every option the helper has. It writes in <span className="text-[#e9edf6]">{KEY_NAMES[project.key]} {SCALES[project.scale]?.name}</span>, into pattern{" "}
         <span className="text-[#e9edf6]">{PATTERN_NAMES[pattern]}</span>. Press again for another take; undo brings back what was there.
       </p>
 
@@ -104,7 +89,7 @@ export default function Assist({
         </div>
       </fieldset>
 
-      <button className="assist-go" onClick={() => onBeat(opts, roll())} data-testid="assist-beat">
+      <button className="assist-go" onClick={onBeat} data-testid="assist-beat">
         <span className="font-lcd text-[22px] leading-none">write me a beat</span>
         <span className="text-[11.5px] opacity-80">
           {mood.name}: drums, chords, bass and a melody, at {mood.tempo} bpm
