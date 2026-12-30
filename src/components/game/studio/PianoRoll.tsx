@@ -72,7 +72,7 @@ export default function PianoRoll({
 
   if (!ch) {
     return (
-      <div className="flex flex-col items-start gap-2 p-2 text-[13px] text-[#b9b09e]">
+      <div className="flex flex-col items-start gap-2 p-2 text-[13px] text-[#aab3ca]">
         <p>The piano roll writes notes for keys, synths and 808s. Pick one:</p>
         <div className="flex flex-wrap gap-1.5">
           {melodic.map((c) => (
@@ -80,7 +80,7 @@ export default function PianoRoll({
               {voiceById(c.voice)?.name}
             </button>
           ))}
-          {!melodic.length && <span className="text-[#948b7a]">No melodic channels yet: add one from Keys, Synths or 808 &amp; bass.</span>}
+          {!melodic.length && <span className="text-[#8c95b0]">No melodic channels yet: add one from Keys, Synths or 808 &amp; bass.</span>}
         </div>
       </div>
     );
@@ -159,7 +159,7 @@ export default function PianoRoll({
     <div className="flex min-h-0 flex-col gap-2" data-testid="piano-roll">
       <div className="flex flex-wrap items-center gap-1.5 text-[12.5px]">
         <select
-          className="rounded-[3px] border border-[#3a3733] bg-[#1d1b19] px-1.5 py-1 text-[#e8e0cf]"
+          className="rounded-[3px] border border-[#343b55] bg-[#1e2338] px-1.5 py-1 text-[#e9edf6]"
           value={ch.id}
           onChange={(e) => onPick(e.target.value)}
           aria-label="Channel to edit"
@@ -177,9 +177,9 @@ export default function PianoRoll({
         <button className={chip} onClick={() => setLows({ ...lows, [ch.id]: Math.min(96, low + 12) })} aria-label="oct + (octave up)">
           oct +
         </button>
-        <label className="flex items-center gap-1 text-[#b9b09e]">
+        <label className="flex items-center gap-1 text-[#aab3ca]">
           length
-          <select className="rounded-[3px] border border-[#3a3733] bg-[#1d1b19] px-1 py-1 text-[#e8e0cf]" value={len} onChange={(e) => setLen(Number(e.target.value))}>
+          <select className="rounded-[3px] border border-[#343b55] bg-[#1e2338] px-1 py-1 text-[#e9edf6]" value={len} onChange={(e) => setLen(Number(e.target.value))}>
             {[1, 2, 4, 8, 16].map((l) => (
               <option key={l} value={l}>
                 {l === 1 ? "1/16" : l === 2 ? "1/8" : l === 4 ? "1/4" : l === 8 ? "1/2" : "1 bar"}
@@ -201,9 +201,9 @@ export default function PianoRoll({
         </button>
       </div>
 
-      <div ref={scroller} className="flex min-h-0 overflow-auto rounded-[3px] border border-[#2e2b28] bg-[#12110f]" style={{ maxHeight: ROWS * ROW_H + 18 }}>
+      <div ref={scroller} className="flex min-h-0 overflow-auto rounded-[3px] border border-[#2e3550] bg-[#12152a]" style={{ maxHeight: ROWS * ROW_H + 18 }}>
         {/* note names */}
-        <div className="sticky left-0 z-10 shrink-0 bg-[#171615]">
+        <div className="sticky left-0 z-10 shrink-0 bg-[#171b2d]">
           {Array.from({ length: ROWS }, (_, row) => {
             const midi = high - row;
             const isC = midi % 12 === 0;
@@ -211,7 +211,7 @@ export default function PianoRoll({
               <button
                 key={row}
                 tabIndex={-1}
-                className={`block w-10 border-b border-[#23211f] pr-1 text-right font-mono text-[9.5px] leading-none ${inScale(midi, project.key, project.scale) ? "text-[#cfc6b3]" : "text-[#968d7c]"} ${isC ? "font-bold" : ""}`}
+                className={`block w-10 border-b border-[#222840] pr-1 text-right font-mono text-[9.5px] leading-none ${inScale(midi, project.key, project.scale) ? "text-[#c9d0e0]" : "text-[#8c95b0]"} ${isC ? "font-bold" : ""}`}
                 style={{ height: ROW_H }}
                 onClick={() => onAudition(midi, 0.4)}
                 aria-hidden
@@ -245,15 +245,15 @@ export default function PianoRoll({
                   top: row * ROW_H,
                   height: ROW_H,
                   background: inScale(midi, project.key, project.scale) ? "#1c1a18" : "#141311",
-                  borderBottom: midi % 12 === 0 ? "1px solid #3a3632" : "1px solid #201e1c",
+                  borderBottom: midi % 12 === 0 ? "1px solid #343b55" : "1px solid #201e1c",
                 }}
               />
             );
           })}
           {Array.from({ length: project.length }, (_, s) => (
-            <div key={s} className="pointer-events-none absolute inset-y-0" style={{ left: s * cellW, width: 1, background: s % 4 === 0 ? "#3a3632" : "#24221f" }} />
+            <div key={s} className="pointer-events-none absolute inset-y-0" style={{ left: s * cellW, width: 1, background: s % 4 === 0 ? "#343b55" : "#222840" }} />
           ))}
-          {now >= 0 && <div className="pointer-events-none absolute inset-y-0 bg-[#f4efe4]/10" style={{ left: now * cellW, width: cellW }} />}
+          {now >= 0 && <div className="pointer-events-none absolute inset-y-0 bg-[#f6f8fb]/10" style={{ left: now * cellW, width: cellW }} />}
           <div
             className="pointer-events-none absolute border border-amber/70"
             style={{ left: cursor.step * cellW, top: cursor.row * ROW_H, width: cellW, height: ROW_H }}
@@ -274,7 +274,7 @@ export default function PianoRoll({
           })}
         </div>
       </div>
-      {notes.some((n) => n.midi < low || n.midi > high) && <p className="text-[12px] text-[#948b7a]">Some notes are outside these two octaves: use oct − / oct +.</p>}
+      {notes.some((n) => n.midi < low || n.midi > high) && <p className="text-[12px] text-[#8c95b0]">Some notes are outside these two octaves: use oct − / oct +.</p>}
     </div>
   );
 }

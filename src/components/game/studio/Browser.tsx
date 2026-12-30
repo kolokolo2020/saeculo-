@@ -39,7 +39,7 @@ export default function Browser({
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search sounds"
         aria-label="Search sounds"
-        className="rounded-[3px] border border-[#3a3733] bg-[#11100f] px-2 py-1.5 text-[13px] text-[#e8e0cf] placeholder:text-[#948b7a]"
+        className="rounded-[3px] border border-[#343b55] bg-[#12152a] px-2 py-1.5 text-[13px] text-[#e9edf6] placeholder:text-[#8c95b0]"
       />
       {!query && (
         <div className="flex flex-wrap gap-1" role="tablist" aria-label="Sound categories">
@@ -53,7 +53,7 @@ export default function Browser({
                 role="tab"
                 aria-selected={cat === c}
                 onClick={() => setCat(c)}
-                className="flex items-center gap-1 rounded-[3px] border border-transparent px-1.5 py-0.5 text-[12px] text-[#b9b09e] hover:text-white aria-selected:border-[#4a4540] aria-selected:bg-[#24221f] aria-selected:text-white"
+                className="flex items-center gap-1 rounded-[3px] border border-transparent px-1.5 py-0.5 text-[12px] text-[#aab3ca] hover:text-white aria-selected:border-[#4a5373] aria-selected:bg-[#222840] aria-selected:text-white"
               >
                 <span className="h-2 w-2 rounded-full" style={{ background: CAT_COLORS[c] }} />
                 {c}
@@ -63,13 +63,13 @@ export default function Browser({
           })}
         </div>
       )}
-      <ul className="min-h-0 flex-1 overflow-y-auto rounded-[3px] border border-[#2e2b28] bg-[#12110f]" aria-label="Sounds">
+      <ul className="min-h-0 flex-1 overflow-y-auto rounded-[3px] border border-[#2e3550] bg-[#12152a]" aria-label="Sounds">
         {list.map((v) => {
           const locked = !!v.foundAt && !found.includes(v.id);
           return (
-            <li key={v.id} className="flex items-center gap-1 border-b border-[#1f1d1b] px-1.5 py-1 last:border-b-0">
+            <li key={v.id} className="flex items-center gap-1 border-b border-[#1e2338] px-1.5 py-1 last:border-b-0">
               <button
-                className="min-w-0 flex-1 truncate py-0.5 text-left text-[13px] text-[#e8e0cf] hover:text-amber disabled:text-[#948b7a]"
+                className="min-w-0 flex-1 truncate py-0.5 text-left text-[13px] text-[#e9edf6] hover:text-amber disabled:text-[#8c95b0]"
                 disabled={locked}
                 onClick={() => onPreview(v)}
                 title={locked ? `Find it at ${v.foundAt}` : `Play ${v.name}`}
@@ -77,14 +77,14 @@ export default function Browser({
                 <span className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: CAT_COLORS[v.cat] }} />
                 {locked ? `??? · find it at ${v.foundAt}` : v.name}
                 {fresh.includes(v.id) && <span className="ml-1.5 text-[10px] text-amber uppercase">new</span>}
-                {v.load && !locked && <span className="ml-1.5 text-[10px] text-[#948b7a]">loads on use</span>}
+                {v.load && !locked && <span className="ml-1.5 text-[10px] text-[#8c95b0]">loads on use</span>}
               </button>
               {!locked && (
                 <>
-                  <button className="rounded-[2px] px-1.5 text-[12px] text-[#b9b09e] hover:bg-[#2d2a27] hover:text-white disabled:opacity-30" disabled={!canSwap} onClick={() => onSwap(v)} aria-label={`swap: Put ${v.name} on the selected channel`} title="Put on the selected channel">
+                  <button className="rounded-[2px] px-1.5 text-[12px] text-[#aab3ca] hover:bg-[#2e3550] hover:text-white disabled:opacity-30" disabled={!canSwap} onClick={() => onSwap(v)} aria-label={`swap: Put ${v.name} on the selected channel`} title="Put on the selected channel">
                     swap
                   </button>
-                  <button className="rounded-[2px] px-1.5 text-[15px] leading-none text-[#b9b09e] hover:bg-[#2d2a27] hover:text-white disabled:opacity-30" disabled={!canAdd} onClick={() => onAdd(v)} aria-label={`Add ${v.name} as a new channel`} title="Add as a new channel">
+                  <button className="rounded-[2px] px-1.5 text-[15px] leading-none text-[#aab3ca] hover:bg-[#2e3550] hover:text-white disabled:opacity-30" disabled={!canAdd} onClick={() => onAdd(v)} aria-label={`Add ${v.name} as a new channel`} title="Add as a new channel">
                     +
                   </button>
                 </>
@@ -92,7 +92,7 @@ export default function Browser({
             </li>
           );
         })}
-        {!list.length && <li className="p-3 text-[12.5px] text-[#948b7a]">{query ? "Nothing by that name." : "No sounds here yet. Put your own in public/samples/ and list them in src/data/samples.ts."}</li>}
+        {!list.length && <li className="p-3 text-[12.5px] text-[#8c95b0]">{query ? "Nothing by that name." : "No sounds here yet. Put your own in public/samples/ and list them in src/data/samples.ts."}</li>}
       </ul>
     </div>
   );

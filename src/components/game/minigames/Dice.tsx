@@ -56,13 +56,13 @@ export default function Dice({ cash, onSettle, onRolling, onClose }: { cash: num
       <div className="flex flex-col gap-3">
         <div className="grid grid-cols-2 gap-3 text-center">
           <div>
-            <p className="text-[17px] text-[#b9b09e]">you</p>
+            <p className="text-[17px] text-[#aab3ca]">you</p>
             <p className="text-[56px] leading-none" aria-label={`You: ${mine.join(" and ")}`}>
               {mine.map((d) => FACES[d - 1]).join(" ")}
             </p>
           </div>
           <div>
-            <p className="text-[17px] text-[#b9b09e]">Jay</p>
+            <p className="text-[17px] text-[#aab3ca]">Jay</p>
             <p className="text-[56px] leading-none" aria-label={`Jay: ${theirs.join(" and ")}`}>
               {theirs.map((d) => FACES[d - 1]).join(" ")}
             </p>
@@ -72,13 +72,13 @@ export default function Dice({ cash, onSettle, onRolling, onClose }: { cash: num
           {line}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[#b9b09e]">bet</span>
+          <span className="text-[#aab3ca]">bet</span>
           {[5, 10, 20].map((b) => (
             <button key={b} className={miniBtn} aria-pressed={bet === b} disabled={b > cash} onClick={() => setBet(b)}>
               ${b}
             </button>
           ))}
-          <span className="ml-auto text-[#b9b09e]">you’ve got ${Math.floor(cash)}</span>
+          <span className="ml-auto text-[#aab3ca]">you’ve got ${Math.floor(cash)}</span>
         </div>
         <button className={miniBtn} onClick={go} disabled={rolling || bet > cash} data-autofocus data-testid="dice-roll">
           {bet > cash ? "Not enough on you" : rolling ? "…" : `Roll for $${bet}`}

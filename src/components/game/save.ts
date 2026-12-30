@@ -2,6 +2,7 @@ import { fromOldTape, loadStore, saveStore } from "./studio/project";
 import { ITEMS, sanitizeProfile, STARTERS, type Profile } from "./character";
 import { FINDABLE } from "./studio/voices";
 import { WEAPONS } from "./weapons";
+import { freshStory, tidyStory, type StoryState } from "./story";
 import { PLACES, type Place } from "./sfx";
 import { ARTISTS, freshMob, MOB_IDS, VENUE_IDS, type Chart, type ManagerStage, type Mixtape, type MobId, type MobState, type Msg, type Post, type Song, type Venue } from "./career";
 
@@ -130,6 +131,8 @@ export interface SaveData {
   turf: Place | null;
   /** What you've bought for your room, your studio, your ride. */
   upgrades: string[];
+  /** Ray, the basement, and where you are in it (story.ts). */
+  story: StoryState;
   settings: Settings;
 }
 
@@ -176,6 +179,7 @@ export function freshSave(): SaveData {
     heat: 0,
     turf: null,
     upgrades: [],
+    story: freshStory(),
     settings: { ...DEFAULT_SETTINGS },
   };
 }
@@ -298,6 +302,7 @@ export function loadSave(): SaveData {
       chart: loadChart(raw.chart),
       show: VENUE_IDS.includes(raw.show) ? raw.show : null,
       mixtapes: loadMixtapes(raw.mixtapes),
+      story: tidyStory(raw.story),
       manager: ["none", "offered", "hired", "fired"].includes(raw.manager) ? raw.manager : "none",
       heat: num(raw.heat, 0, 5, 0),
       upgrades: strings(raw.upgrades),

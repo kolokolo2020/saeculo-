@@ -154,6 +154,43 @@ export function GameIcon({ size }: P) {
   return <Pix rows={HOUSE} size={size} pal={{ k: "#2a2622", r: "#5d79a6", s: "#efe7d6", y: "#f2c66a", b: "#7fa7c9", d: "#8a6a4a", g: "#9db48a" }} />;
 }
 
+const SAMPLER = [
+  "................................",
+  "................................",
+  "................................",
+  "...kkkkkkkkkkkkkkkkkkkkkkkkkk...",
+  "...kbbbbbbbbbbbbbbbbbbbbbbbbk...",
+  "...kbkkkkkkkkkkbbbbbbbbbbbbbk...",
+  "...kbksssssssskbbbbbbbbbbbbbk...",
+  "...kbksgssgssskbbbnnbbbnnbbbk...",
+  "...kbksssssssskbbbnnbbbnnbbbk...",
+  "...kbkkkkkkkkkkbbbbbbbbbbbbbk...",
+  "...kbbbbbbbbbbbbbbbbbbbbbbbbk...",
+  "...kbbyyyybrrrrbccccbvvvvbbbk...",
+  "...kbbyyyybrrrrbccccbvvvvbbbk...",
+  "...kbbyyyybrrrrbccccbvvvvbbbk...",
+  "...kbbbbbbbbbbbbbbbbbbbbbbbbk...",
+  "...kbbrrrrbccccbvvvvbyyyybbbk...",
+  "...kbbrrrrbccccbvvvvbyyyybbbk...",
+  "...kbbrrrrbccccbvvvvbyyyybbbk...",
+  "...kbbbbbbbbbbbbbbbbbbbbbbbbk...",
+  "...kbbccccbvvvvbyyyybrrrrbbbk...",
+  "...kbbccccbvvvvbyyyybrrrrbbbk...",
+  "...kbbccccbvvvvbyyyybrrrrbbbk...",
+  "...kbbbbbbbbbbbbbbbbbbbbbbbbk...",
+  "...kbbvvvvbyyyybrrrrbccccbbbk...",
+  "...kbbvvvvbyyyybrrrrbccccbbbk...",
+  "...kbbvvvvbyyyybrrrrbccccbbbk...",
+  "...kbbbbbbbbbbbbbbbbbbbbbbbbk...",
+  "...kkkkkkkkkkkkkkkkkkkkkkkkkk...",
+  "................................",
+];
+
+/** The studio: a sampler with sixteen pads. */
+export function StudioIcon({ size }: P) {
+  return <Pix rows={SAMPLER} size={size} pal={{ k: "#1f2638", b: "#3d4a6b", s: "#9fd4c6", g: "#2a5a50", n: "#c9d0e0", y: "#f2c66a", r: "#e0846a", c: "#7fc4b8", v: "#b1a3e6" }} />;
+}
+
 // ---------------------------------------------------------------- glyphs
 
 function G({ size = 14, className, children }: P & { children: React.ReactNode }) {

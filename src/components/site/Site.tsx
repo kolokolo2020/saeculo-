@@ -11,7 +11,7 @@ import { TRACKS } from "@/data/tracks";
 import { statPlay, visitSource } from "@/lib/stats";
 import { trackIndexFromHash } from "@/lib/trackLink";
 import ContactWindow from "./ContactWindow";
-import { BeatsIcon, ContactIcon, GameIcon, SocialsIcon, SongsIcon } from "./Icons";
+import { BeatsIcon, ContactIcon, GameIcon, SocialsIcon, SongsIcon, StudioIcon } from "./Icons";
 import ShortcutsCard from "./ShortcutsCard";
 import { applyTheme, readCalm, readFront, readTheme, restoreSitePrefs, useSiteStore, type WindowId } from "./siteStore";
 import SocialsWindow from "./SocialsWindow";
@@ -41,12 +41,14 @@ function Wallpaper() {
   return <div className="wallpaper pointer-events-none" aria-hidden />;
 }
 
-const ICONS: { id: WindowId | "game"; label: string; Icon: typeof BeatsIcon }[] = [
+type Place = WindowId | "game" | "studio";
+const ICONS: { id: Place; label: string; Icon: typeof BeatsIcon }[] = [
   { id: "songs", label: "Songs", Icon: SongsIcon },
   { id: "beats", label: "Beats", Icon: BeatsIcon },
   { id: "socials", label: "Socials", Icon: SocialsIcon },
   { id: "contact", label: "Contact", Icon: ContactIcon },
   { id: "game", label: "Game", Icon: GameIcon },
+  { id: "studio", label: "Studio", Icon: StudioIcon },
 ];
 
 /** The desktop. On a beat's own page (/beat/<id>) that beat is ready in Beats. */
@@ -54,6 +56,7 @@ export default function Site({ initialTrackId }: { initialTrackId?: string } = {
   useShortcuts();
   const windows = useSiteStore((s) => s.windows);
   const gameOpen = useSiteStore((s) => s.gameOpen);
+  const studioDirect = useSiteStore((s) => s.studioDirect);
   const introOpen = useSiteStore((s) => s.introOpen);
   // false while rendering on the server and hydrating, true after
   /** The player the visit opens on. */
@@ -149,9 +152,10 @@ export default function Site({ initialTrackId }: { initialTrackId?: string } = {
   // the game takes the speakers: the song stops
   useEffect(() => useSiteStore.subscribe((s, prev) => s.gameOpen && !prev.gameOpen && useSongsStore.getState().pause()), []);
 
-  const open = (id: WindowId | "game") => {
+  const open = (id: Place) => {
     const site = useSiteStore.getState();
     if (id === "game") site.setGameOpen(true);
+    else if (id === "studio") site.openStudio();
     else site.openWindow(id);
   };
 
@@ -167,13 +171,13 @@ export default function Site({ initialTrackId }: { initialTrackId?: string } = {
           className="desk-nav absolute top-[42%] left-1/2 grid -translate-x-1/2 -translate-y-1/2 grid-cols-2 gap-x-8 gap-y-6 sm:top-4 sm:left-3 sm:translate-x-0 sm:translate-y-0 sm:grid-cols-1 sm:gap-3"
         >
           {ICONS.map(({ id, label, Icon }) => [
-            // the game is apart from the music: a line, then the game
+            // the game and its studio are apart from the music: a line, then the two of them
             id === "game" && <span key="sep" className="desk-sep" aria-hidden />,
             <button
               key={id}
               className="desk-icon"
               data-testid={`icon-${id}`}
-              aria-pressed={id === "game" ? gameOpen : windows[id].open && !windows[id].minimized}
+              aria-pressed={id === "game" ? gameOpen && !studioDirect : id === "studio" ? gameOpen && studioDirect : windows[id].open && !windows[id].minimized}
               onClick={() => open(id)}
             >
               <Icon size={48} />

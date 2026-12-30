@@ -114,10 +114,10 @@ export default function Delivery({ reduced, onFinish, onClose }: { reduced: bool
       const x = LANES[lane.current];
       g.fillStyle = s.flash > 0 && !reduced ? "#ffffff" : "#2a4a7a";
       g.fillRect(x - 3, meY - 12, 6, 24);
-      g.fillStyle = "#111216";
+      g.fillStyle = "#0e1122";
       g.fillRect(x - 2, meY - 16, 4, 5);
       g.fillRect(x - 2, meY + 11, 4, 5);
-      g.fillStyle = "#e8e0cf";
+      g.fillStyle = "#e9edf6";
       g.fillRect(x - 3, meY - 8, 6, 5);
       raf = requestAnimationFrame(step);
     };
@@ -163,7 +163,7 @@ export default function Delivery({ reduced, onFinish, onClose }: { reduced: bool
           }}
           data-testid="delivery-road"
         />
-        <p className="text-[17px] text-[#b9b09e]">
+        <p className="text-[17px] text-[#aab3ca]">
           bags {bags} · knocks {knocks}/3 · ← → (or tap a side) to change lanes
         </p>
         <p aria-live="polite" data-testid="delivery-line">

@@ -26,6 +26,8 @@ interface SiteState {
   /** Back-to-front stacking order of open windows. */
   order: WindowId[];
   gameOpen: boolean;
+  /** The game opened straight into its studio (the desktop's Studio icon, "sample this"): closing it comes back here. */
+  studioDirect: boolean;
   introOpen: boolean;
   /** "Still visuals": no animation anywhere (also on with reduced motion). */
   calm: boolean;
@@ -41,6 +43,8 @@ interface SiteState {
   focus: (id: WindowId) => void;
   moveWindow: (id: WindowId, x: number, y: number) => void;
   setGameOpen: (open: boolean) => void;
+  /** Open the game's studio straight from the desktop. */
+  openStudio: () => void;
   setIntroOpen: (open: boolean) => void;
   setCalm: (calm: boolean) => void;
   /** Choose day or night (remembered: the system setting stops applying). */
@@ -79,6 +83,7 @@ export const useSiteStore = create<SiteState>((set, get) => ({
   windows: initialWindows,
   order: [],
   gameOpen: false,
+  studioDirect: false,
   introOpen: false,
   calm: false,
   night: false,
@@ -114,7 +119,8 @@ export const useSiteStore = create<SiteState>((set, get) => ({
     });
   },
   moveWindow: (id, x, y) => set((s) => ({ windows: { ...s.windows, [id]: { ...s.windows[id], x, y } } })),
-  setGameOpen: (gameOpen) => set({ gameOpen }),
+  setGameOpen: (gameOpen) => set(gameOpen ? { gameOpen } : { gameOpen, studioDirect: false }),
+  openStudio: () => set({ gameOpen: true, studioDirect: true }),
   setIntroOpen: (introOpen) => set({ introOpen }),
   setCalm: (calm) => {
     try {
@@ -145,7 +151,7 @@ export const useSiteStore = create<SiteState>((set, get) => ({
     }
   },
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
-  sampleInStudio: (trackId, at) => set({ sample: { trackId, at }, gameOpen: true }),
+  sampleInStudio: (trackId, at) => set({ sample: { trackId, at }, gameOpen: true, studioDirect: true }),
   askAbout: (beat) => {
     set({ contactBeat: beat });
     if (beat) get().openWindow("contact");

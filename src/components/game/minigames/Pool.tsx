@@ -244,13 +244,13 @@ export default function Pool({ cash, onSettle, onClose }: { cash: number; onSett
         <p aria-live="polite" data-testid="pool-line">
           {line}
         </p>
-        <p className="text-[17px] text-[#b9b09e]">
+        <p className="text-[17px] text-[#aab3ca]">
           {sunk}/{NEED} down · {SHOTS - shots} shots left · click the table (or ← →) to aim, ↑ ↓ power
         </p>
         {playing && !over ? (
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex flex-1 items-center gap-2">
-              <span className="text-[#b9b09e]">power</span>
+              <span className="text-[#aab3ca]">power</span>
               <input type="range" min={0.05} max={1} step={0.05} value={power} onChange={(e) => setPower(Number(e.target.value))} className="deck-range min-w-0 flex-1" style={{ ["--fill" as string]: `${power * 100}%` }} aria-label="Power" />
             </label>
             <button className={miniBtn} onClick={shoot} disabled={rolling} data-testid="pool-shoot">
@@ -259,7 +259,7 @@ export default function Pool({ cash, onSettle, onClose }: { cash: number; onSett
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[#b9b09e]">bet</span>
+            <span className="text-[#aab3ca]">bet</span>
             {[10, 25, 50].map((b) => (
               <button key={b} className={miniBtn} aria-pressed={bet === b} disabled={b > cash} onClick={() => setBet(b)}>
                 ${b}

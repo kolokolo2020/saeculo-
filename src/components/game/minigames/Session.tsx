@@ -109,7 +109,7 @@ export default function Session({ artist, line, tape, volume, reduced, onFinish,
         )}
         {phase === "takes" && (
           <>
-            <div className="relative h-8 w-full rounded-[2px] border border-[#3a3733] bg-[#0b0a09]" aria-hidden>
+            <div className="relative h-8 w-full rounded-[2px] border border-[#343b55] bg-[#0a0c18]" aria-hidden>
               <div className="absolute inset-y-0 bg-[#2f6b3a]/70" style={{ left: `${(band - 0.1) * 100}%`, width: "20%" }} />
               <div className="absolute inset-y-0 bg-[#7ddc3a]" style={{ left: `${(band - 0.04) * 100}%`, width: "8%" }} />
               <div className="absolute inset-y-0 w-1 bg-[#ffd23a]" style={{ left: `calc(${needle * 100}% - 2px)` }} />
@@ -118,7 +118,7 @@ export default function Session({ artist, line, tape, volume, reduced, onFinish,
               <button className={miniBtn} onClick={punch} data-testid="session-punch">
                 Punch in (Space)
               </button>
-              <span className="text-[17px] text-[#8a8170]">
+              <span className="text-[17px] text-[#8c95b0]">
                 take {takes.length + 1}/{TAKES}
               </span>
             </div>
@@ -128,7 +128,7 @@ export default function Session({ artist, line, tape, volume, reduced, onFinish,
           <div className="flex flex-col gap-2">
             {FADERS.map((f, i) => (
               <label key={f} className="flex items-center gap-3">
-                <span className="w-16 text-[#b9b09e]">{f}</span>
+                <span className="w-16 text-[#aab3ca]">{f}</span>
                 <input
                   type="range"
                   min={0}
@@ -143,7 +143,7 @@ export default function Session({ artist, line, tape, volume, reduced, onFinish,
                 />
               </label>
             ))}
-            <p className="text-[17px] leading-tight text-[#b9b09e]" data-testid="session-ears">
+            <p className="text-[17px] leading-tight text-[#aab3ca]" data-testid="session-ears">
               {notes.length ? notes.join(" · ") : "It sits right. Everything where it should be."}
             </p>
             {phase === "mix" ? (
@@ -158,7 +158,7 @@ export default function Session({ artist, line, tape, volume, reduced, onFinish,
           </div>
         )}
         {takes.length > 0 && (
-          <p className="text-[16px] text-[#8a8170]" aria-label="Takes">
+          <p className="text-[16px] text-[#8c95b0]" aria-label="Takes">
             {takes.map((t) => (t === 100 ? "●" : t >= 70 ? "◐" : t ? "○" : "×")).join(" ")}
           </p>
         )}

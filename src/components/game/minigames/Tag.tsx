@@ -7,7 +7,7 @@ import Frame, { miniBtn } from "./Frame";
 // or Space) to spray; let go when the torch from the street swings this
 // way, or you'll have to start again.
 
-const COLORS = ["#4fe3ff", "#a98bff", "#ffd23a", "#7ddc3a", "#ff6a9a", "#e8e0cf"];
+const COLORS = ["#4fe3ff", "#a98bff", "#ffd23a", "#7ddc3a", "#ff6a9a", "#e9edf6"];
 const NEED = 2.6;
 
 export default function Tag({ name, onDone, onSpray, onClose }: { name: string; onDone: (color: string) => void; onSpray: () => void; onClose: () => void }) {
@@ -100,7 +100,7 @@ export default function Tag({ name, onDone, onSpray, onClose }: { name: string; 
         <p aria-live="polite">{torch ? "Torch!" : line}</p>
         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Colour">
           {COLORS.map((c) => (
-            <button key={c} role="radio" aria-checked={color === c} aria-label={`colour ${c}`} disabled={progress > 0 && !done} onClick={() => setColor(c)} className="h-8 w-8 rounded-[2px] border-2 border-[#2a2724] aria-checked:border-amber" style={{ background: c }} />
+            <button key={c} role="radio" aria-checked={color === c} aria-label={`colour ${c}`} disabled={progress > 0 && !done} onClick={() => setColor(c)} className="h-8 w-8 rounded-[2px] border-2 border-[#283047] aria-checked:border-amber" style={{ background: c }} />
           ))}
         </div>
         <button

@@ -259,12 +259,12 @@ try {
 
   // ------------------------------------------------- phones: the icons
   {
-    // a phone on its side: all five icons in one row, in view
+    // a phone on its side: all six icons in one row, in view
     const { ctx, page } = await open({ mobile: true, viewport: { width: 750, height: 342 } });
     await page.getByRole("button", { name: /^Minimize/ }).first().click();
     await page.waitForTimeout(400);
-    const boxes = await Promise.all(["songs", "beats", "socials", "contact", "game"].map((id) => page.getByTestId(`icon-${id}`).boundingBox()));
-    check("phone on its side: all five icons in view", boxes.every((b) => b && b.y >= 0 && b.y + b.height <= 342 - 44 && b.x >= 0 && b.x + b.width <= 750), JSON.stringify(boxes.map((b) => b && Math.round(b.y + b.height))));
+    const boxes = await Promise.all(["songs", "beats", "socials", "contact", "game", "studio"].map((id) => page.getByTestId(`icon-${id}`).boundingBox()));
+    check("phone on its side: all six icons in view", boxes.every((b) => b && b.y >= 0 && b.y + b.height <= 342 - 44 && b.x >= 0 && b.x + b.width <= 750), JSON.stringify(boxes.map((b) => b && Math.round(b.y + b.height))));
     check("phone: the wallpaper goes soft behind the icons", (await page.evaluate(() => getComputedStyle(document.querySelector(".wallpaper"), "::before").filter)).includes("blur"));
     await ctx.close();
   }
@@ -1038,7 +1038,7 @@ try {
       const at = (fx) => [...g.getImageData(Math.round(img.width * fx), Math.round(img.height / 2), 1, 1).data.slice(0, 3)];
       return { fill: at(0.25), rest: at(0.95) };
     }, (await sfx.screenshot()).toString("base64"));
-    check("menu: the volume sliders show how full they are", px.fill[0] > 180 && px.fill[2] < 140 && px.rest[0] < 90, JSON.stringify(px));
+    check("menu: the volume sliders show how full they are", px.fill[2] > 200 && px.fill[0] > 140 && px.rest[0] < 90 && px.rest[2] < 120, JSON.stringify(px));
     await page.keyboard.press("Escape");
     await page.evaluate(() => window.__game.give({ cash: 200 }));
     await page.evaluate(() => window.__game.teleport("thrift", 3.5, 4.2, "up"));
@@ -1298,10 +1298,138 @@ try {
     check("sample this: the site player is paused, not underneath", (await audio(page)).paused);
     await page.getByTestId("studio").getByRole("button", { name: "Undo" }).click();
     check("sample this: undo brings back the project you had", !(await page.evaluate(() => window.__game.studio())).project.channels.some((c) => c.voice.startsWith("cut:")));
+    // it opened like the Studio icon: closing it goes straight back to the site
     await page.keyboard.press("Escape");
-    await page.getByTestId("game-exit").click();
     await page.waitForTimeout(1500);
+    check("sample this: closing goes back to the site", (await page.getByTestId("game").count()) === 0);
     check("sample this: back on the site, the music picks up", !(await audio(page)).paused);
+    await ctx.close();
+  }
+
+  // ---------------------------------------------------------------- the studio from the desktop: helper, pads
+  {
+    const { ctx, page } = await open({ init: { "saeculo-game": JSON.stringify({ found: [], seenHelp: true, unseen: [] }) } });
+    await page.getByTestId("icon-studio").click();
+    await page.waitForTimeout(1600);
+    check("studio icon: opens the sampler, no game first", (await page.getByTestId("studio").isVisible()) && (await page.getByTestId("game-menu").count()) === 0);
+    check("studio icon: pressed while it's open", (await page.getByTestId("icon-studio").getAttribute("aria-pressed")) === "true");
+    // you build it: the grid and the piano roll first, the helper only when asked for
+    check("studio: opens on your own grid and the piano roll, no helper", (await page.getByTestId("studio-tab-roll").getAttribute("aria-selected")) === "true" && (await page.getByTestId("studio-helper-panel").count()) === 0);
+    await page.getByTestId("studio-helper").click();
+    const ask = async (q) => {
+      await page.getByTestId("helper-input").fill(q);
+      await page.getByTestId("helper-send").click();
+      await page.waitForTimeout(300);
+      return page.getByTestId("helper-log").locator("p").last().innerText();
+    };
+    check("helper: knows the chords in the key", (await ask("what chords fit?")).includes("Fm, G°, A♭, B♭m, Cm, D♭, E♭"));
+    const chordsBefore = (await page.evaluate(() => window.__game.studio())).project.channels.length;
+    await ask("dark chords on strings");
+    let st = await page.evaluate(() => window.__game.studio());
+    check("helper: writes chords on the instrument asked for", st.project.channels.some((c) => c.voice === "strings" && (st.project.patterns[0].notes[c.id] ?? []).length >= 4) && st.project.channels.length >= chordsBefore, st.project.channels.map((c) => c.voice).join(","));
+    check("helper: says what it isn't", (await page.getByTestId("studio-helper-panel").innerText()).includes("no AI service"));
+    await ask("write me a whole cold trap beat");
+    await page.waitForTimeout(300);
+    st = await page.evaluate(() => window.__game.studio());
+    const pat = st.project.patterns[0];
+    const stepsOn = Object.values(pat.steps ?? {}).flat().filter(Boolean).length;
+    const notes = Object.values(pat.notes ?? {}).flat().length;
+    check("helper: writes a whole beat (drums and notes), at the mood's tempo, playing", st.playing && st.project.tempo === 140 && stepsOn >= 8 && notes >= 8, `${st.project.tempo} bpm, ${stepsOn} hits, ${notes} notes`);
+    const before = JSON.stringify(st.project.patterns[0].notes);
+    await ask("a busier melody");
+    st = await page.evaluate(() => window.__game.studio());
+    check("helper: a new melody take changes the notes", JSON.stringify(st.project.patterns[0].notes) !== before);
+    // all the options, as a form
+    await page.getByTestId("helper-options").click();
+    check("helper: every option as a form too", await page.getByTestId("assist-chords").isVisible());
+    if (axeSource) {
+      await page.addScriptTag({ content: axeSource });
+      const hv = await page.evaluate(async () => (await window.axe.run(document, { resultTypes: ["violations"] })).violations.map((x) => `${x.id} (${x.nodes.length}): ${x.nodes.map((n) => n.target).join(" ")}`));
+      check("axe: no violations with the helper open", hv.length === 0, hv.join(", "));
+    }
+    await page.keyboard.press("Escape");
+    check("helper: Esc closes it, the studio stays", (await page.getByTestId("studio-helper-panel").count()) === 0 && (await page.getByTestId("studio").isVisible()));
+    await page.getByTestId("studio-tab-pads").click();
+    const room = 16 - st.project.channels.length;
+    await page.getByTestId("pads-chop").click();
+    await page.waitForTimeout(400);
+    st = await page.evaluate(() => window.__game.studio());
+    const chops = st.project.channels.filter((c) => c.voice.startsWith("chop:")).length;
+    check("pads: chop a beat onto the pads (as many as the rack has room for)", chops === Math.min(8, room) && chops > 0 && st.project.channels.length <= 16, `${chops} chops, room for ${room}`);
+    const pads = await page.locator(".pad").count();
+    check("pads: there, sixteen at most", pads > 0 && pads <= 16, String(pads));
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(1400);
+    check("studio icon: closing goes back to the desktop", (await page.getByTestId("game").count()) === 0 && (await page.getByTestId("icon-studio").isVisible()));
+    await page.keyboard.press("6");
+    await page.waitForTimeout(1600);
+    check("studio: 6 opens it from the keyboard", await page.getByTestId("studio").isVisible());
+    await page.getByTestId("studio-to-game").click();
+    await page.waitForTimeout(1600);
+    check("studio: into the game walks out into the neighbourhood", (await page.getByTestId("studio").count()) === 0 && (await page.getByTestId("game").count()) === 1);
+    await ctx.close();
+  }
+  {
+    // the studio on a phone: one panel at a time, a bar along the bottom
+    const { ctx, page } = await open({ mobile: true, viewport: { width: 390, height: 844 }, init: { "saeculo-game": JSON.stringify({ found: [], seenHelp: true, unseen: [] }) } });
+    await page.getByRole("button", { name: /^Minimize/ }).first().tap();
+    await page.waitForTimeout(400);
+    await page.getByTestId("icon-studio").tap();
+    await page.waitForTimeout(1600);
+    check("phone studio: the bottom bar, opening on the steps", (await page.getByTestId("studio-nav").isVisible()) && (await page.getByTestId("studio-view-rack").isVisible()));
+    await page.getByTestId("studio-helper").tap();
+    check("phone studio: the helper takes the screen", await page.getByTestId("helper-input").isVisible());
+    await page.getByTestId("helper-quick-whole-beat").tap();
+    await page.waitForTimeout(300);
+    await page.getByTestId("studio-nav-pads").tap();
+    await page.waitForTimeout(300);
+    const pad = await page.getByTestId("pad-0").boundingBox();
+    check("phone studio: pads big enough to hit", pad && pad.width >= 60 && pad.height >= 60, pad && `${Math.round(pad.width)}×${Math.round(pad.height)}`);
+    await page.getByTestId("studio-nav-rack").tap();
+    await page.waitForTimeout(300);
+    check("phone studio: nothing runs off the side", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await ctx.close();
+  }
+
+  // ---------------------------------------------------------------- the story: chapters, the quest, the journal
+  {
+    const base = { found: [], seenHelp: true, unseen: [], profile: { name: "Test" } };
+    const { ctx, page } = await open({ init: { "saeculo-game": JSON.stringify(base) } });
+    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("saeculo-game")));
+    await page.getByTestId("icon-game").click();
+    await page.waitForTimeout(3000);
+    check("story: chapter 1's card", ((await page.getByTestId("chapter-card").count()) && (await page.getByTestId("chapter-card").textContent()).includes("Ray")));
+    if (await page.getByTestId("chapter-card").count()) await page.getByTestId("chapter-close").click();
+    check("story: the quest under the top bar", (await page.getByTestId("quest-pill").textContent()).includes("Make a beat"));
+    check("story: the mirror's done already", (await saved()).story.steps.includes("mirror"));
+    await page.getByTestId("quest-pill").click();
+    await page.waitForTimeout(300);
+    check("journal: opens on the story", (await page.getByTestId("journal").isVisible()) && (await page.getByRole("tab", { name: "story" }).getAttribute("aria-selected")) === "true");
+    check("journal: career and what's on the go", (await page.getByTestId("journal-career").isVisible()) && (await page.getByTestId("journal-onthego").isVisible()));
+    check("journal: Ray's call waits on the steps before it", (await page.getByTestId("step-ray").getAttribute("data-done")) === "false" && (await page.getByTestId("step-ray").textContent()).includes("after the step above"));
+    if (axeSource) {
+      await page.addScriptTag({ content: axeSource });
+      const jv = await page.evaluate(async () => (await window.axe.run(document, { resultTypes: ["violations"] })).violations.map((x) => `${x.id} (${x.nodes.length}): ${x.nodes.map((n) => n.target).join(" ")}`));
+      check("axe: no violations in the journal", jv.length === 0, jv.join(", "));
+    }
+    await page.getByTestId("menu-close").click();
+    await ctx.close();
+  }
+  {
+    // chapter 2: the rent, paid from the journal, pays out and opens chapter 3
+    const ch2 = { found: ["phone"], seenHelp: true, unseen: [], cash: 400, profile: { name: "Test" }, stats: { beatsSold: 1, jobs: 1 }, story: { ch: 1, steps: ["mirror", "beat", "sound", "played", "ray"], told: 1 } };
+    const { ctx, page } = await open({ init: { "saeculo-game": JSON.stringify(ch2) } });
+    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("saeculo-game")));
+    await page.getByTestId("icon-game").click();
+    await page.waitForTimeout(1600);
+    check("story: chapter 2 asks for the rent", (await page.getByTestId("quest-pill").textContent()).includes("Pay Mrs. Okafor"));
+    await page.keyboard.press("m");
+    await page.waitForTimeout(300);
+    await page.getByTestId("journal-rent").click();
+    await page.waitForTimeout(600);
+    const s = await saved();
+    check("story: rent paid, chapter 3 open, reward in", s.story.ch === 2 && s.cash >= 400 - 150 && s.cash <= 400 - 150 + 10 && s.fans >= 32, `ch ${s.story.ch}, $${s.cash}, ${s.fans} followers`);
+    check("story: Ray messages you when a chapter's done", s.inbox.some((m) => m.from === "unc.ray"));
     await ctx.close();
   }
 

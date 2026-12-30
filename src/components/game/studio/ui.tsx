@@ -9,16 +9,16 @@ export const CAT_COLORS: Record<Category, string> = {
   "Snares & claps": "#d0694f",
   Hats: "#9ab8c9",
   Percussion: "#c9a36b",
-  "808 & bass": "#8fb37a",
+  "808 & bass": "#7fc4b8",
   Keys: "#b59be0",
   Synths: "#e08fb0",
   Found: "#7fc4b8",
   Chops: "#f0a35a",
-  "Your samples": "#cfc6b3",
+  "Your samples": "#c9d0e0",
 };
 
 export const chip =
-  "rounded-[3px] border border-[#3a3733] bg-[#1d1b19] px-2 py-1 text-[12.5px] text-[#e8e0cf] hover:border-[#6d6558] disabled:opacity-40 aria-pressed:border-amber aria-pressed:text-amber";
+  "rounded-[6px] border border-[#343b55] bg-[#1e2338] px-2 py-1 text-[12.5px] text-[#e9edf6] hover:border-[#66708f] disabled:opacity-40 aria-pressed:border-amber aria-pressed:text-amber";
 
 export function Slider({
   label,
@@ -43,7 +43,7 @@ export function Slider({
 }) {
   const pct = ((value - min) / (max - min)) * 100;
   return (
-    <label className={`flex min-w-0 items-center gap-1.5 text-[11.5px] text-[#b9b09e] ${className}`}>
+    <label className={`flex min-w-0 items-center gap-1.5 text-[11.5px] text-[#aab3ca] ${className}`}>
       <span className={hideLabel ? "sr-only" : "shrink-0"}>{label}</span>
       <input
         type="range"

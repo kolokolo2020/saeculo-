@@ -13,9 +13,9 @@ function MiniNotes({ project, pattern, ch, now }: { project: Project; pattern: n
   const hi = Math.max(...notes.map((n) => n.midi), lo + 12);
   const span = hi - lo + 1;
   return (
-    <div className="relative h-9 w-full rounded-[2px] bg-[#1a1816]" aria-hidden>
+    <div className="relative h-9 w-full rounded-[2px] bg-[#1b2034]" aria-hidden>
       {Array.from({ length: project.length / 4 }, (_, i) => (
-        <span key={i} className="absolute inset-y-0 w-px bg-[#2c2926]" style={{ left: `${(i * 4 * 100) / project.length}%` }} />
+        <span key={i} className="absolute inset-y-0 w-px bg-[#2e3550]" style={{ left: `${(i * 4 * 100) / project.length}%` }} />
       ))}
       {notes.map((n, i) => (
         <span
@@ -29,7 +29,7 @@ function MiniNotes({ project, pattern, ch, now }: { project: Project; pattern: n
           }}
         />
       ))}
-      {now >= 0 && <span className="absolute inset-y-0 w-[2px] bg-[#f4efe4]/70" style={{ left: `${(now * 100) / project.length}%` }} />}
+      {now >= 0 && <span className="absolute inset-y-0 w-[2px] bg-[#f6f8fb]/70" style={{ left: `${(now * 100) / project.length}%` }} />}
     </div>
   );
 }
@@ -76,31 +76,31 @@ export default function Rack({
   };
 
   if (!project.channels.length) {
-    return <p className="rounded-[3px] border border-dashed border-[#3a3733] p-4 text-center text-[13px] text-[#b9b09e]">No channels yet. Add sounds from the browser with “+”.</p>;
+    return <p className="rounded-[3px] border border-dashed border-[#343b55] p-4 text-center text-[13px] text-[#aab3ca]">No channels yet. Add sounds from the browser with “+”.</p>;
   }
 
   return (
     <div className="flex flex-col gap-1.5" onKeyDown={onKeyDown} role="group" aria-label="Channel rack" data-testid="studio-rack">
       {project.channels.map((ch, row) => {
         const v = voiceById(ch.voice);
-        const color = v ? CAT_COLORS[v.cat] : "#cfc6b3";
+        const color = v ? CAT_COLORS[v.cat] : "#c9d0e0";
         const melodic = isMelodic(ch);
         const steps = stepsOf(pat, ch.id, project.length);
         const isSel = selected === ch.id;
         const moveButtons = (where: string) => (
             <div className={`shrink-0 items-center gap-0.5 ${where}`}>
-              <button className="h-6 w-6 rounded-[2px] text-[12px] text-[#b9b09e] hover:bg-[#2a2724] disabled:opacity-30" disabled={row === 0} onClick={() => onMove(ch.id, -1)} aria-label={`Move ${v?.name} up`}>
+              <button className="h-6 w-6 rounded-[2px] text-[12px] text-[#aab3ca] hover:bg-[#283047] disabled:opacity-30" disabled={row === 0} onClick={() => onMove(ch.id, -1)} aria-label={`Move ${v?.name} up`}>
                 ↑
               </button>
               <button
-                className="h-6 w-6 rounded-[2px] text-[12px] text-[#b9b09e] hover:bg-[#2a2724] disabled:opacity-30"
+                className="h-6 w-6 rounded-[2px] text-[12px] text-[#aab3ca] hover:bg-[#283047] disabled:opacity-30"
                 disabled={row === project.channels.length - 1}
                 onClick={() => onMove(ch.id, 1)}
                 aria-label={`Move ${v?.name} down`}
               >
                 ↓
               </button>
-              <button className="h-6 w-6 rounded-[2px] text-[13px] text-[#b9b09e] hover:bg-[#6e1f18] hover:text-white" onClick={() => onRemove(ch.id)} aria-label={`Remove ${v?.name}`}>
+              <button className="h-6 w-6 rounded-[2px] text-[13px] text-[#aab3ca] hover:bg-[#6e1f18] hover:text-white" onClick={() => onRemove(ch.id)} aria-label={`Remove ${v?.name}`}>
                 ×
               </button>
             </div>
@@ -108,13 +108,13 @@ export default function Rack({
         return (
           <div
             key={ch.id}
-            className={`flex flex-col gap-1.5 rounded-[3px] border px-1.5 py-1.5 md:flex-row md:items-center ${isSel ? "border-[#6d6558] bg-[#1f1d1b]" : "border-transparent"}`}
+            className={`flex flex-col gap-1.5 rounded-[3px] border px-1.5 py-1.5 md:flex-row md:items-center ${isSel ? "border-[#66708f] bg-[#1e2338]" : "border-transparent"}`}
             style={{ ["--lane" as string]: color }}
             data-testid={`channel-${row}`}
           >
             <div className="flex shrink-0 items-center gap-1 md:w-[250px]">
               <button
-                className="h-6 w-6 rounded-[2px] text-[11px] font-bold text-[#b9b09e] aria-pressed:bg-[#b3261e] aria-pressed:text-white"
+                className="h-6 w-6 rounded-[2px] text-[11px] font-bold text-[#aab3ca] aria-pressed:bg-[#b3261e] aria-pressed:text-white"
                 aria-pressed={ch.mute}
                 aria-label={`Mute ${v?.name}`}
                 onClick={() => onChannel(ch.id, { mute: !ch.mute })}
@@ -122,7 +122,7 @@ export default function Rack({
                 M
               </button>
               <button
-                className="h-6 w-6 rounded-[2px] text-[11px] font-bold text-[#b9b09e] aria-pressed:bg-amber aria-pressed:text-ink"
+                className="h-6 w-6 rounded-[2px] text-[11px] font-bold text-[#aab3ca] aria-pressed:bg-amber aria-pressed:text-ink"
                 aria-pressed={ch.solo}
                 aria-label={`Solo ${v?.name}`}
                 onClick={() => onChannel(ch.id, { solo: !ch.solo })}
@@ -130,14 +130,14 @@ export default function Rack({
                 S
               </button>
               <button
-                className="min-w-0 flex-1 truncate rounded-[2px] px-1.5 py-1 text-left text-[13px] hover:bg-[#2a2724]"
+                className="min-w-0 flex-1 truncate rounded-[2px] px-1.5 py-1 text-left text-[13px] hover:bg-[#283047]"
                 style={{ color }}
                 aria-pressed={isSel}
                 onClick={() => (melodic ? onOpenRoll(ch.id) : onSelect(ch.id))}
                 title={melodic ? "Edit notes in the piano roll" : "Select"}
               >
                 {v?.name ?? ch.voice}
-                {melodic && <span className="ml-1 text-[10px] text-[#948b7a]">notes</span>}
+                {melodic && <span className="ml-1 text-[10px] text-[#8c95b0]">notes</span>}
               </button>
               <Slider label={`${v?.name} volume`} hideLabel value={ch.vol} onChange={(vol) => onChannel(ch.id, { vol })} className="w-16" />
               {moveButtons("flex md:hidden")}

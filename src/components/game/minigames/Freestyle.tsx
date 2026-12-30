@@ -89,7 +89,7 @@ export default function Freestyle({ opponent, reduced, onFinish, onClose }: { op
   return (
     <Frame title="Freestyle battle" sub={`you vs ${opponent}`} onClose={onClose} testid="freestyle" wide>
       <div className="flex flex-col gap-3">
-        <p className="text-[17px] text-[#b9b09e]">
+        <p className="text-[17px] text-[#aab3ca]">
           you {total} · {opponent} {theirs.slice(0, mine.length).reduce((a, b) => a + b, 0)}
           {r && ` · round ${i + 1}/${rounds.length}`}
         </p>
@@ -112,7 +112,7 @@ export default function Freestyle({ opponent, reduced, onFinish, onClose }: { op
                 </button>
               ))}
             </div>
-            <div className="h-2 w-full rounded-full bg-[#2a2724]" aria-hidden>
+            <div className="h-2 w-full rounded-full bg-[#283047]" aria-hidden>
               <div className={`h-2 rounded-full ${left < 2 ? "bg-[#ff7a6a]" : "bg-amber"}`} style={{ width: `${(left / TIME) * 100}%`, transition: reduced ? "none" : undefined }} />
             </div>
           </>
