@@ -55,7 +55,7 @@ const bootScript = `try{var s=localStorage,d=document.documentElement;if(s.getIt
 
 export const viewport: Viewport = {
   // the paper of the window title bars and the taskbar
-  themeColor: "#f3eee4",
+  themeColor: "#e9edf4",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

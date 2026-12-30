@@ -19,9 +19,9 @@ export function generateStaticParams() {
   return TRACKS.map((t) => ({ id: t.id }));
 }
 
-const INK = "#1c1a17";
-const INK_2 = "#6b6357";
-const LINE = "#2a2622";
+const INK = "#191d2b";
+const INK_2 = "#566078";
+const LINE = "#1f2638";
 const DUSK = "#3d5a8a";
 
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
@@ -33,9 +33,9 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const facts = [track.key, track.bpm ? `${track.bpm} bpm` : ""].filter(Boolean).join(" · ");
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#cfc8b9", fontFamily: "sans-serif" }}>
-        <div style={{ width: 1080, height: 530, display: "flex", flexDirection: "column", background: "#fbf8f2", border: `2px solid ${LINE}`, borderRadius: 18, boxShadow: "0 24px 60px rgba(42,32,18,0.3)", overflow: "hidden" }}>
-          <div style={{ height: 56, display: "flex", alignItems: "center", gap: 18, padding: "0 22px", background: "#f3eee4", borderBottom: `2px solid ${LINE}` }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#7d8fab", fontFamily: "sans-serif" }}>
+        <div style={{ width: 1080, height: 530, display: "flex", flexDirection: "column", background: "#f6f8fb", border: `2px solid ${LINE}`, borderRadius: 18, boxShadow: "0 24px 60px rgba(16,22,44,0.3)", overflow: "hidden" }}>
+          <div style={{ height: 56, display: "flex", alignItems: "center", gap: 18, padding: "0 22px", background: "#e9edf4", borderBottom: `2px solid ${LINE}` }}>
             <div style={{ fontSize: 26, color: INK, fontWeight: 700 }}>Beats</div>
             <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4 }}>
               {[0, 1, 2, 3].map((i) => (

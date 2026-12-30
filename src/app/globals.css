@@ -25,30 +25,30 @@
    theme below can swap them for the desktop alone. */
 @theme {
   /* the desktop */
-  --color-cream: #fbf8f2; /* window paper */
-  --color-cream-2: #f3eee4; /* title bars, taskbar, hover */
-  --color-cream-3: #ebe5d8; /* pressed, displays */
+  --color-cream: #f6f8fb; /* window paper: cool, like the snow */
+  --color-cream-2: #e9edf4; /* title bars, taskbar, hover */
+  --color-cream-3: #dde3ed; /* pressed, displays */
   --color-stone: #7d8fab; /* the desk itself: the snow photo's dusk blue */
-  --color-line: #2a2622; /* hairlines round windows and buttons */
-  --color-rule: #ddd6c8; /* quiet dividers inside windows */
-  --color-edge: #8c8375; /* field borders (3:1 on paper) */
-  --color-ink-2: #6b6357; /* secondary text (5:1 on paper) */
+  --color-line: #1f2638; /* hairlines round windows and buttons */
+  --color-rule: #d5dbe6; /* quiet dividers inside windows */
+  --color-edge: #7e889e; /* field borders (3:1 on paper) */
+  --color-ink-2: #566078; /* secondary text (5:1 on paper) */
   --color-dusk: #3d5a8a; /* the accent */
   --color-dusk-dk: #2f476e;
-  --color-dusk-wash: #e6e5f1; /* selected rows */
+  --color-dusk-wash: #e1e7f4; /* selected rows */
   --color-lilac: #6c5fa6; /* the far end of the waveform's played fill */
-  --color-wave-rest: #a39a89; /* unplayed waveform bars (2.6:1 on paper) */
-  --color-field: #fffdf9; /* text fields */
-  --color-field-error: #fdf1ed; /* an invalid field */
+  --color-wave-rest: #9aa3b6; /* unplayed waveform bars (2.6:1 on paper) */
+  --color-field: #fcfdfe; /* text fields */
+  --color-field-error: #fdf0ef; /* an invalid field */
   --color-rust: #a3321f; /* errors */
   --color-on-dusk: #ffffff; /* text on a dusk fill (menu hover, selection) */
   --color-wall-dot: rgba(16, 22, 44, 0.2); /* the desk's dot screen */
-  --color-icon-hover: rgba(251, 248, 242, 0.45); /* a desk icon under the pointer */
+  --color-icon-hover: rgba(246, 248, 251, 0.45); /* a desk icon under the pointer */
 
   /* depth: the window in front, windows behind, the album cover */
-  --shadow-window: 0 1px 2px rgba(42, 32, 18, 0.08), 0 14px 36px -10px rgba(42, 32, 18, 0.32);
-  --shadow-window-back: 0 1px 2px rgba(42, 32, 18, 0.06), 0 8px 22px -12px rgba(42, 32, 18, 0.24);
-  --shadow-cover: 0 10px 24px -14px rgba(42, 32, 18, 0.55);
+  --shadow-window: 0 1px 2px rgba(16, 22, 44, 0.08), 0 14px 36px -10px rgba(16, 22, 44, 0.32);
+  --shadow-window-back: 0 1px 2px rgba(16, 22, 44, 0.06), 0 8px 22px -12px rgba(16, 22, 44, 0.24);
+  --shadow-cover: 0 10px 24px -14px rgba(16, 22, 44, 0.55);
 
   /* the game (and the old chrome, kept for anything still using it) */
   --color-desk: #0c0d0d;
@@ -56,7 +56,7 @@
   --color-face-hi: #efe9dc;
   --color-face-lo: #8d8676;
   --color-face-dk: #2b2824;
-  --color-ink: #1c1a17;
+  --color-ink: #191d2b;
   --color-mute: #4c463c;
   --color-brick: #6e1f18;
   --color-brick-hi: #a4452f;
@@ -130,7 +130,7 @@ html[data-theme="night"] .desktop {
 /* the desktop                                                          */
 /* ------------------------------------------------------------------ */
 
-/* Warm stone with a fine dot screen, like an old desktop pattern. */
+/* The desk: blue, under the wallpaper photo and a fine dot screen. */
 .desktop {
   font-family: var(--font-sans);
   color: var(--color-ink);
@@ -205,9 +205,18 @@ html[data-theme="night"] .wallpaper::before {
   padding: 1px 7px;
   font-size: 13px;
   font-weight: 500;
-  color: #fbf8f2;
+  color: #f6f8fb;
   background: rgba(18, 22, 42, 0.62);
   border-radius: 5px;
+}
+/* the game, apart from the music: a short line between */
+.desk-sep {
+  justify-self: center;
+  width: 44px;
+  height: 1px;
+  margin: 2px 0;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 1px 2px rgba(8, 12, 28, 0.3);
 }
 .desk-icon:hover {
   background: var(--color-icon-hover);
@@ -215,6 +224,58 @@ html[data-theme="night"] .wallpaper::before {
 .desk-icon[aria-pressed="true"] span {
   background: #3d5a8a;
   color: #fff;
+}
+/* Phones: the wallpaper goes soft and a little dim, like a phone's home
+   screen behind its apps, so the icons read on any part of the photo
+   without a box round them. */
+@media (max-width: 639px), (max-height: 560px) {
+  .wallpaper::before {
+    filter: blur(3.5px) saturate(1.25) brightness(0.86);
+    transform: translateX(50%) scale(1.06);
+  }
+  .wallpaper::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 42%, rgba(12, 16, 34, 0.32), transparent 75%);
+  }
+  html[data-theme="night"] .wallpaper::before {
+    filter: blur(3.5px) saturate(1.1) brightness(0.66);
+  }
+  /* the phone grid: two by two, then the line and the game on their own */
+  .desk-sep {
+    grid-column: 1 / -1;
+    width: 120px;
+  }
+  .desk-nav > [data-testid="icon-game"] {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+}
+@media (max-height: 560px) and (min-aspect-ratio: 1/1) {
+  .wallpaper::before {
+    transform: scale(1.06);
+  }
+}
+/* a phone on its side: too short for a column, so one row along the top */
+@media (max-height: 560px) {
+  .desk-nav {
+    top: 12px;
+    left: 50%;
+    grid-template-columns: repeat(6, auto);
+    align-items: center;
+    gap: 4px;
+    transform: translateX(-50%);
+  }
+  .desk-nav > [data-testid="icon-game"] {
+    grid-column: auto;
+  }
+  .desk-sep {
+    grid-column: auto;
+    width: 1px;
+    height: 56px;
+    margin: 0 8px;
+  }
 }
 .desk-icon:focus-visible {
   outline: 2px solid var(--color-dusk);
@@ -1233,7 +1294,7 @@ html[data-calm="true"] .win {
 /* ------------------------------------------------------------------ */
 
 .win:is([data-window="songs"], [data-window="beats"]) {
-  color: #fbf8f2;
+  color: #f6f8fb;
   background: rgba(18, 22, 42, 0.5);
   border-color: var(--color-line);
   -webkit-backdrop-filter: blur(22px) saturate(1.3);
@@ -1241,12 +1302,12 @@ html[data-calm="true"] .win {
 }
 .win:is([data-window="songs"], [data-window="beats"]) .win-title,
 .win:is([data-window="songs"], [data-window="beats"])[data-active="false"] .win-title {
-  color: #fbf8f2;
+  color: #f6f8fb;
   background: rgba(18, 22, 42, 0.5);
-  border-bottom-color: rgba(251, 248, 242, 0.16);
+  border-bottom-color: rgba(246, 248, 251, 0.16);
 }
 .win:is([data-window="songs"], [data-window="beats"]) .win-stripes {
-  background: repeating-linear-gradient(to bottom, #fbf8f2 0 1px, transparent 1px 3px);
+  background: repeating-linear-gradient(to bottom, #f6f8fb 0 1px, transparent 1px 3px);
   opacity: 0.22;
 }
 .win:is([data-window="songs"], [data-window="beats"])[data-active="false"] .win-stripes {
@@ -1254,19 +1315,19 @@ html[data-calm="true"] .win {
 }
 .win:is([data-window="songs"], [data-window="beats"]) .cap-btn,
 .win:is([data-window="songs"], [data-window="beats"])[data-active="false"] .win-title .cap-btn {
-  color: #fbf8f2;
-  background: rgba(251, 248, 242, 0.08);
-  border-color: rgba(251, 248, 242, 0.4);
+  color: #f6f8fb;
+  background: rgba(246, 248, 251, 0.08);
+  border-color: rgba(246, 248, 251, 0.4);
 }
 .win:is([data-window="songs"], [data-window="beats"]) .cap-btn:hover {
-  background: rgba(251, 248, 242, 0.18);
+  background: rgba(246, 248, 251, 0.18);
 }
 .win:is([data-window="songs"], [data-window="beats"]) .cap-btn:active {
   color: #2a2622;
-  background: #fbf8f2;
+  background: #f6f8fb;
 }
 .win:is([data-window="songs"], [data-window="beats"]) .cap-btn:focus-visible {
-  outline-color: #fbf8f2;
+  outline-color: #f6f8fb;
 }
 
 /* the cover, blurred right out, and a tint so the text always reads */
@@ -1294,29 +1355,29 @@ html[data-calm="true"] .win {
 }
 
 .mp.sp {
-  color: #fbf8f2;
+  color: #f6f8fb;
   background: transparent;
   /* the colours inside, for everything that reads them (the waveform too) */
-  --color-ink: #fbf8f2;
-  --color-ink-2: rgba(251, 248, 242, 0.74);
-  --color-line: #fbf8f2;
-  --color-rule: rgba(251, 248, 242, 0.14);
-  --color-edge: rgba(251, 248, 242, 0.45);
-  --color-cream-2: rgba(251, 248, 242, 0.06);
-  --color-cream-3: rgba(251, 248, 242, 0.14);
+  --color-ink: #f6f8fb;
+  --color-ink-2: rgba(246, 248, 251, 0.74);
+  --color-line: #f6f8fb;
+  --color-rule: rgba(246, 248, 251, 0.14);
+  --color-edge: rgba(246, 248, 251, 0.45);
+  --color-cream-2: rgba(246, 248, 251, 0.06);
+  --color-cream-3: rgba(246, 248, 251, 0.14);
   --color-dusk: #b3c6e8;
   --color-dusk-dk: #d3def2;
   --color-dusk-wash: rgba(147, 172, 217, 0.2);
   --color-lilac: #cbbff0;
   --color-wave-rest: #9aa3bd;
-  --color-field: rgba(251, 248, 242, 0.08);
+  --color-field: rgba(246, 248, 251, 0.08);
   --color-rust: #ffb4a2;
 }
 .sp :focus-visible {
-  outline-color: #fbf8f2;
+  outline-color: #f6f8fb;
 }
 .sp .text-ink-2 {
-  color: rgba(251, 248, 242, 0.74);
+  color: rgba(246, 248, 251, 0.74);
 }
 .sp .text-dusk {
   color: #b3c6e8;
@@ -1325,21 +1386,21 @@ html[data-calm="true"] .win {
   color: #ffb4a2;
 }
 .sp .border-rule {
-  border-color: rgba(251, 248, 242, 0.25);
+  border-color: rgba(246, 248, 251, 0.25);
 }
 .sp .mp-cover {
-  border-color: rgba(251, 248, 242, 0.28);
+  border-color: rgba(246, 248, 251, 0.28);
   box-shadow: 0 18px 44px -12px rgba(18, 22, 42, 0.6);
 }
 .sp .mp-time {
-  color: #fbf8f2;
+  color: #f6f8fb;
 }
 .sp .mp-time.text-ink-2 {
-  color: rgba(251, 248, 242, 0.74);
+  color: rgba(246, 248, 251, 0.74);
 }
 .sp .mp-play {
   color: #2a2622;
-  background: #fbf8f2;
+  background: #f6f8fb;
 }
 .sp .mp-play:hover {
   background: #b3c6e8;
@@ -1348,36 +1409,36 @@ html[data-calm="true"] .win {
   background: #93acd9;
 }
 .sp .mp-skip {
-  color: #fbf8f2;
+  color: #f6f8fb;
 }
 .sp .mp-skip:hover {
-  background: rgba(251, 248, 242, 0.12);
+  background: rgba(246, 248, 251, 0.12);
 }
 .sp .mp-skip:active {
-  background: rgba(251, 248, 242, 0.2);
+  background: rgba(246, 248, 251, 0.2);
 }
 .sp .mp-range::-webkit-slider-runnable-track {
-  background: linear-gradient(90deg, #b3c6e8 var(--fill, 0%), rgba(251, 248, 242, 0.26) var(--fill, 0%));
+  background: linear-gradient(90deg, #b3c6e8 var(--fill, 0%), rgba(246, 248, 251, 0.26) var(--fill, 0%));
 }
 .sp .mp-range::-moz-range-track {
-  background: linear-gradient(90deg, #b3c6e8 var(--fill, 0%), rgba(251, 248, 242, 0.26) var(--fill, 0%));
+  background: linear-gradient(90deg, #b3c6e8 var(--fill, 0%), rgba(246, 248, 251, 0.26) var(--fill, 0%));
 }
 .sp .mp-range::-webkit-slider-thumb {
-  background: #fbf8f2;
+  background: #f6f8fb;
   border-color: rgba(18, 22, 42, 0.35);
 }
 .sp .mp-range::-moz-range-thumb {
-  background: #fbf8f2;
+  background: #f6f8fb;
   border-color: rgba(18, 22, 42, 0.35);
 }
 .sp .mp-list {
-  border-top-color: rgba(251, 248, 242, 0.22);
+  border-top-color: rgba(246, 248, 251, 0.22);
 }
 .sp .mp-row {
-  border-bottom-color: rgba(251, 248, 242, 0.09);
+  border-bottom-color: rgba(246, 248, 251, 0.09);
 }
 .sp .mp-row:hover {
-  background: rgba(251, 248, 242, 0.07);
+  background: rgba(246, 248, 251, 0.07);
 }
 .sp .mp-row[aria-current="true"] {
   background: rgba(147, 172, 217, 0.2);
@@ -1385,19 +1446,19 @@ html[data-calm="true"] .win {
 }
 .sp .mp-head,
 .sp .mp-head:hover {
-  color: rgba(251, 248, 242, 0.74);
+  color: rgba(246, 248, 251, 0.74);
   background: rgba(18, 22, 42, 0.22);
-  border-bottom-color: rgba(251, 248, 242, 0.22);
+  border-bottom-color: rgba(246, 248, 251, 0.22);
 }
 .sp .mp-foot {
-  color: rgba(251, 248, 242, 0.74);
+  color: rgba(246, 248, 251, 0.74);
   background: rgba(18, 22, 42, 0.6);
-  border-top-color: rgba(251, 248, 242, 0.2);
+  border-top-color: rgba(246, 248, 251, 0.2);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
 }
 .sp .mp-link:hover {
-  color: #fbf8f2;
+  color: #f6f8fb;
 }
 
 @media (prefers-reduced-motion: reduce) {

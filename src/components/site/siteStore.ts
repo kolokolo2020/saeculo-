@@ -66,7 +66,7 @@ export const THEME_KEY = "saeculo-theme";
 /** Which of the two players was on top last time ("songs" or "beats"): the one a visit opens on. */
 const FRONT_KEY = "saeculo-front";
 /** The browser bar's colour per theme: the title bars' paper. */
-const THEME_COLORS = { day: "#f3eee4", night: "#1e2338" };
+const THEME_COLORS = { day: "#e9edf4", night: "#1e2338" };
 
 const initialWindows: Record<WindowId, WinState> = {
   songs: { open: false, minimized: false, maximized: false, x: -1, y: -1 },

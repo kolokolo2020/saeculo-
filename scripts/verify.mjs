@@ -22,7 +22,8 @@ function check(name, ok, extra = "") {
   results.push({ name, ok: !!ok });
   console.log(`${ok ? "PASS" : "FAIL"} — ${name}${extra ? " — " + extra : ""}`);
 }
-const isEnvNoise = (t) => /vercel-scripts|speed-insights|ERR_TUNNEL|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|ytimg|status of 503|status of 404/.test(t);
+// ERR_CONTENT_LENGTH_MISMATCH: the sandbox proxy cutting off a streamed download (Apple's previews) when a test leaves the page
+const isEnvNoise = (t) => /vercel-scripts|speed-insights|ERR_TUNNEL|ERR_CONTENT_LENGTH_MISMATCH|ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|ytimg|status of 503|status of 404/.test(t);
 const errors = [];
 
 const browser = await chromium.launch({ executablePath: CHROME, args: ["--autoplay-policy=no-user-gesture-required"] });
@@ -253,6 +254,26 @@ try {
     await page.locator("[data-testid^=song-]").nth(2).tap();
     await page.waitForTimeout(2000);
     check("Songs on a phone: a tap plays the preview", !(await song(page)).paused);
+    await ctx.close();
+  }
+
+  // ------------------------------------------------- phones: the icons
+  {
+    // a phone on its side: all five icons in one row, in view
+    const { ctx, page } = await open({ mobile: true, viewport: { width: 750, height: 342 } });
+    await page.getByRole("button", { name: /^Minimize/ }).first().click();
+    await page.waitForTimeout(400);
+    const boxes = await Promise.all(["songs", "beats", "socials", "contact", "game"].map((id) => page.getByTestId(`icon-${id}`).boundingBox()));
+    check("phone on its side: all five icons in view", boxes.every((b) => b && b.y >= 0 && b.y + b.height <= 342 - 44 && b.x >= 0 && b.x + b.width <= 750), JSON.stringify(boxes.map((b) => b && Math.round(b.y + b.height))));
+    check("phone: the wallpaper goes soft behind the icons", (await page.evaluate(() => getComputedStyle(document.querySelector(".wallpaper"), "::before").filter)).includes("blur"));
+    await ctx.close();
+  }
+  {
+    // no beige left: the paper and the taskbar are cool
+    const { ctx, page } = await open();
+    const c = await page.evaluate(() => ["--color-cream", "--color-cream-2", "--color-cream-3"].map((v) => getComputedStyle(document.body).getPropertyValue(v).trim()));
+    const cool = c.every((hex) => { const [r, , b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return b >= r; });
+    check("day: paper and taskbar are cool, not beige", cool, c.join(" "));
     await ctx.close();
   }
 
@@ -1404,7 +1425,7 @@ try {
     await page.getByRole("button", { name: "Clock and settings" }).click();
     await page.getByRole("menuitemcheckbox", { name: /Night/ }).click();
     l = await look();
-    check("night: the clock menu turns it off (day paper)", l.theme === "day" && l.paper === "#fbf8f2");
+    check("night: the clock menu turns it off (day paper)", l.theme === "day" && l.paper === "#f6f8fb");
     await page.keyboard.press("Escape");
     await page.reload({ waitUntil: "networkidle" });
     check("night: the choice is remembered over the system's", (await page.evaluate(() => document.documentElement.dataset.theme)) === "day");

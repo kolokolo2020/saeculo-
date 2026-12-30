@@ -286,7 +286,9 @@ export const MoonGlyph = (p: P) => (
 const RECORD = Array.from({ length: 32 }, (_, y) =>
   Array.from({ length: 32 }, (_, x) => {
     const d = Math.hypot(x + 0.5 - 16, y + 0.5 - 16.5);
-    if (d > 13.6) return ".";
+    if (d > 14.4) return ".";
+    // a light rim, so the black record shows on a dark taskbar too
+    if (d > 13.5) return "o";
     if (d > 12.6) return "k";
     if (d < 1.4) return "k";
     if (d < 5) return d < 4.2 ? "L" : "l";
@@ -297,5 +299,5 @@ const RECORD = Array.from({ length: 32 }, (_, y) =>
   }).join(""),
 );
 export function SongsIcon({ size }: P) {
-  return <Pix rows={RECORD} size={size} pal={{ k: "#2a2622", v: "#36312c", g: "#4a443d", h: "#5d564d", L: "#c4553b", l: "#9e3f2b" }} />;
+  return <Pix rows={RECORD} size={size} pal={{ o: "#9aa3b6", k: "#2a2622", v: "#36312c", g: "#4a443d", h: "#5d564d", L: "#c4553b", l: "#9e3f2b" }} />;
 }
