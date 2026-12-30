@@ -14,8 +14,9 @@ const ICONS_W = 116;
 const RIGHT_COL_W = 440 + 24;
 
 // Where each window opens on a wide screen, as a fraction of the free space:
-// Beats a little left of centre, Socials and Contact stacked down the right.
+// Beats and Songs a little left of centre, Socials and Contact stacked down the right.
 const HOME: Record<WindowId, [number, number]> = {
+  songs: [0.42, 0.3],
   beats: [0.42, 0.3],
   socials: [0.985, 0.04],
   contact: [0.985, 0.985],
@@ -54,8 +55,8 @@ export default function Window({
       // clear of the desktop icons when there's room for it
       let x = Math.round((vw - w) * fx);
       if (vw - w >= 2 * ICONS_W) x = Math.max(ICONS_W, x);
-      // Beats keeps clear of the right-hand column when the screen has room for both
-      if (id === "beats" && vw - RIGHT_COL_W - w >= ICONS_W) x = Math.min(x, vw - RIGHT_COL_W - w);
+      // Beats and Songs keep clear of the right-hand column when the screen has room for both
+      if ((id === "beats" || id === "songs") && vw - RIGHT_COL_W - w >= ICONS_W) x = Math.min(x, vw - RIGHT_COL_W - w);
       moveWindow(id, x, Math.round(Math.max(8, (vh - h) * fy)));
     } else {
       const x = Math.min(Math.max(state.x, 8 - w + 120), vw - 120);
@@ -109,6 +110,7 @@ export default function Window({
       tabIndex={-1}
       aria-labelledby={`win-${id}-title`}
       data-testid={`window-${id}`}
+      data-window={id}
       data-active={active}
       data-fill={mobile ? "screen" : maximized ? "max" : undefined}
       className="panel win outline-none"

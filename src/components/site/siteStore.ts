@@ -1,11 +1,13 @@
 import { create } from "zustand";
 
-// The site has four places. Three are windows on the desktop; the fourth,
-// the game, takes over the whole screen.
-export type WindowId = "beats" | "socials" | "contact";
-export const WINDOW_IDS: WindowId[] = ["beats", "socials", "contact"];
+// The site has five places. Four are windows on the desktop (Songs, the
+// released songs; Beats; Socials; Contact); the fifth, the game, takes
+// over the whole screen.
+export type WindowId = "songs" | "beats" | "socials" | "contact";
+export const WINDOW_IDS: WindowId[] = ["songs", "beats", "socials", "contact"];
 
 export const WINDOW_TITLES: Record<WindowId, string> = {
+  songs: "Songs",
   beats: "Beats",
   socials: "Socials",
   contact: "Contact",
@@ -61,10 +63,13 @@ const OLD_VIS_KEY = "saeculo-vis";
 const POS_KEY = "saeculo-windows";
 /** "night" or "day" once chosen; absent: follow the system. */
 export const THEME_KEY = "saeculo-theme";
+/** Which of the two players was on top last time ("songs" or "beats"): the one a visit opens on. */
+const FRONT_KEY = "saeculo-front";
 /** The browser bar's colour per theme: the title bars' paper. */
-const THEME_COLORS = { day: "#f3eee4", night: "#262320" };
+const THEME_COLORS = { day: "#f3eee4", night: "#1e2338" };
 
 const initialWindows: Record<WindowId, WinState> = {
+  songs: { open: false, minimized: false, maximized: false, x: -1, y: -1 },
   beats: { open: false, minimized: false, maximized: false, x: -1, y: -1 },
   socials: { open: false, minimized: false, maximized: false, x: -1, y: -1 },
   contact: { open: false, minimized: false, maximized: false, x: -1, y: -1 },
@@ -81,11 +86,13 @@ export const useSiteStore = create<SiteState>((set, get) => ({
   sample: null,
   contactBeat: null,
 
-  openWindow: (id) =>
+  openWindow: (id) => {
+    rememberFront(id);
     set((s) => ({
       windows: { ...s.windows, [id]: { ...s.windows[id], open: true, minimized: false } },
       order: [...s.order.filter((w) => w !== id), id],
-    })),
+    }));
+  },
   closeWindow: (id) =>
     set((s) => ({
       windows: { ...s.windows, [id]: { ...s.windows[id], open: false, minimized: false } },
@@ -98,6 +105,7 @@ export const useSiteStore = create<SiteState>((set, get) => ({
       order: [id, ...s.order.filter((w) => w !== id)],
     })),
   focus: (id) => {
+    rememberFront(id);
     const { order, windows } = get();
     if (order[order.length - 1] === id && !windows[id].minimized) return;
     set({
@@ -143,6 +151,24 @@ export const useSiteStore = create<SiteState>((set, get) => ({
     if (beat) get().openWindow("contact");
   },
 }));
+
+function rememberFront(id: WindowId) {
+  if (id !== "songs" && id !== "beats") return;
+  try {
+    localStorage.setItem(FRONT_KEY, id);
+  } catch {
+    // not remembered
+  }
+}
+
+/** The player a visit opens on: Songs, unless the visitor was last in Beats. */
+export function readFront(): "songs" | "beats" {
+  try {
+    return localStorage.getItem(FRONT_KEY) === "beats" ? "beats" : "songs";
+  } catch {
+    return "songs";
+  }
+}
 
 /** Saved window positions, applied after the first render. */
 export function restoreSitePrefs() {

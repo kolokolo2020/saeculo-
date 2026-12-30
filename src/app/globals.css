@@ -28,7 +28,7 @@
   --color-cream: #fbf8f2; /* window paper */
   --color-cream-2: #f3eee4; /* title bars, taskbar, hover */
   --color-cream-3: #ebe5d8; /* pressed, displays */
-  --color-stone: #cfc8b9; /* the desk itself */
+  --color-stone: #7d8fab; /* the desk itself: the snow photo's dusk blue */
   --color-line: #2a2622; /* hairlines round windows and buttons */
   --color-rule: #ddd6c8; /* quiet dividers inside windows */
   --color-edge: #8c8375; /* field borders (3:1 on paper) */
@@ -42,7 +42,7 @@
   --color-field-error: #fdf1ed; /* an invalid field */
   --color-rust: #a3321f; /* errors */
   --color-on-dusk: #ffffff; /* text on a dusk fill (menu hover, selection) */
-  --color-wall-dot: rgba(42, 38, 34, 0.13); /* the desk's dot screen */
+  --color-wall-dot: rgba(16, 22, 44, 0.2); /* the desk's dot screen */
   --color-icon-hover: rgba(251, 248, 242, 0.45); /* a desk icon under the pointer */
 
   /* depth: the window in front, windows behind, the album cover */
@@ -71,30 +71,31 @@
 /* ------------------------------------------------------------------ */
 /* night: the desktop after dark, from the intro's sky. Chosen in the   */
 /* clock menu (or the system's dark mode until then); set on <html>     */
-/* before first paint. Only the desktop changes: the intro and the game */
+/* before first paint. Indigo, like the night wallpaper. Only the      */
+/* desktop changes: the intro and the game */
 /* keep their own look. Text 6:1 or more, borders 3.4:1 or more.        */
 /* ------------------------------------------------------------------ */
 html[data-theme="night"] body,
 html[data-theme="night"] .desktop {
-  --color-cream: #1e1c19;
-  --color-cream-2: #262320;
-  --color-cream-3: #302c27;
-  --color-stone: #0d1020;
-  --color-line: #d9d0c0;
-  --color-rule: #3b3631;
-  --color-edge: #867d6f;
-  --color-ink: #efe9dc;
-  --color-ink-2: #b3aa98;
+  --color-cream: #171b2d;
+  --color-cream-2: #1e2338;
+  --color-cream-3: #283047;
+  --color-stone: #1f2a4c;
+  --color-line: #d3d9e8;
+  --color-rule: #343b55;
+  --color-edge: #7d87a7;
+  --color-ink: #e9edf6;
+  --color-ink-2: #aab3ca;
   --color-dusk: #93acd9;
   --color-dusk-dk: #b3c6e8;
-  --color-dusk-wash: #272d3f;
+  --color-dusk-wash: #26304d;
   --color-lilac: #b1a3e6;
-  --color-wave-rest: #625a4e;
-  --color-field: #161411;
-  --color-field-error: #2e1b16;
+  --color-wave-rest: #566080;
+  --color-field: #12152a;
+  --color-field-error: #2e1b22;
   --color-rust: #ec8a72;
   --color-on-dusk: #12141c;
-  --color-wall-dot: rgba(239, 233, 220, 0.09);
+  --color-wall-dot: rgba(4, 8, 22, 0.35);
   --color-icon-hover: rgba(239, 233, 220, 0.08);
   --shadow-window: 0 1px 2px rgba(0, 0, 0, 0.4), 0 14px 36px -10px rgba(0, 0, 0, 0.7);
   --shadow-window-back: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 22px -12px rgba(0, 0, 0, 0.55);
@@ -135,13 +136,40 @@ html[data-theme="night"] .desktop {
   color: var(--color-ink);
   background-color: var(--color-stone);
 }
+/* The wallpaper: saeculo's photo of the cat in the snow (by night, the
+   same photo gone blue), the whole height of the desk on the right, so it
+   sits beside the windows; it fades into the desk's blue to the left. Over
+   it all, the old dot screen. */
 .wallpaper {
   position: absolute;
   inset: 0;
   background-image:
     radial-gradient(var(--color-wall-dot) 0.7px, transparent 0.9px),
-    radial-gradient(ellipse at 50% 40%, rgba(255, 255, 255, 0.28), transparent 70%);
-  background-size: 4px 4px, 100% 100%;
+    radial-gradient(ellipse at 30% 35%, rgba(255, 255, 255, 0.12), transparent 70%);
+  background-size: 3px 3px, 100% 100%;
+}
+.wallpaper::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -14vh; /* the cat a little right, beside the windows */
+  height: 100%;
+  aspect-ratio: 1;
+  background: url("/wallpaper/day.jpg") center / cover no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 38%);
+  mask-image: linear-gradient(90deg, transparent, #000 38%);
+}
+html[data-theme="night"] .wallpaper::before {
+  background-image: url("/wallpaper/night.jpg");
+}
+/* tall screens: the photo in the middle, the whole width */
+@media (max-aspect-ratio: 1/1) {
+  .wallpaper::before {
+    right: 50%;
+    transform: translateX(50%);
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
+    mask-image: linear-gradient(180deg, transparent, #000 18%, #000 82%, transparent);
+  }
 }
 
 /* Film grain over everything: one static tile, drifting in steps. */
@@ -177,14 +205,16 @@ html[data-theme="night"] .desktop {
   padding: 1px 7px;
   font-size: 13px;
   font-weight: 500;
+  color: #fbf8f2;
+  background: rgba(18, 22, 42, 0.62);
   border-radius: 5px;
 }
 .desk-icon:hover {
   background: var(--color-icon-hover);
 }
 .desk-icon[aria-pressed="true"] span {
-  background: var(--color-line);
-  color: var(--color-cream);
+  background: #3d5a8a;
+  color: #fff;
 }
 .desk-icon:focus-visible {
   outline: 2px solid var(--color-dusk);
@@ -1194,4 +1224,187 @@ html[data-calm="true"] .win {
   .boot-poweron, .boot-cursor, .boot-enter, .boot-reel, .boot-bar-run, .boot-orb-disc, .boot-ribbon-a, .boot-ribbon-b, .boot-tile, .boot-busy, .boot-glitch, .boot-aurora {
     animation: none;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* the players (Songs and Beats): glass over the cover. Deep indigo     */
+/* glass over the playing cover, blurred (Beats: the album cover),      */
+/* cream text, the dusk accent lightened, as at night.                  */
+/* ------------------------------------------------------------------ */
+
+.win:is([data-window="songs"], [data-window="beats"]) {
+  color: #fbf8f2;
+  background: rgba(18, 22, 42, 0.5);
+  border-color: var(--color-line);
+  -webkit-backdrop-filter: blur(22px) saturate(1.3);
+  backdrop-filter: blur(22px) saturate(1.3);
+}
+.win:is([data-window="songs"], [data-window="beats"]) .win-title,
+.win:is([data-window="songs"], [data-window="beats"])[data-active="false"] .win-title {
+  color: #fbf8f2;
+  background: rgba(18, 22, 42, 0.5);
+  border-bottom-color: rgba(251, 248, 242, 0.16);
+}
+.win:is([data-window="songs"], [data-window="beats"]) .win-stripes {
+  background: repeating-linear-gradient(to bottom, #fbf8f2 0 1px, transparent 1px 3px);
+  opacity: 0.22;
+}
+.win:is([data-window="songs"], [data-window="beats"])[data-active="false"] .win-stripes {
+  opacity: 0;
+}
+.win:is([data-window="songs"], [data-window="beats"]) .cap-btn,
+.win:is([data-window="songs"], [data-window="beats"])[data-active="false"] .win-title .cap-btn {
+  color: #fbf8f2;
+  background: rgba(251, 248, 242, 0.08);
+  border-color: rgba(251, 248, 242, 0.4);
+}
+.win:is([data-window="songs"], [data-window="beats"]) .cap-btn:hover {
+  background: rgba(251, 248, 242, 0.18);
+}
+.win:is([data-window="songs"], [data-window="beats"]) .cap-btn:active {
+  color: #2a2622;
+  background: #fbf8f2;
+}
+.win:is([data-window="songs"], [data-window="beats"]) .cap-btn:focus-visible {
+  outline-color: #fbf8f2;
+}
+
+/* the cover, blurred right out, and a tint so the text always reads */
+.sp-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.88;
+}
+.sp-bg-img {
+  object-fit: cover;
+  filter: blur(42px) saturate(1.8);
+  transform: scale(1.35);
+  animation: sp-fade 700ms ease-out;
+}
+.sp-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(18, 22, 42, 0.5), rgba(18, 22, 42, 0.68) 45%, rgba(18, 22, 42, 0.78));
+}
+@keyframes sp-fade {
+  from { opacity: 0; }
+}
+
+.mp.sp {
+  color: #fbf8f2;
+  background: transparent;
+  /* the colours inside, for everything that reads them (the waveform too) */
+  --color-ink: #fbf8f2;
+  --color-ink-2: rgba(251, 248, 242, 0.74);
+  --color-line: #fbf8f2;
+  --color-rule: rgba(251, 248, 242, 0.14);
+  --color-edge: rgba(251, 248, 242, 0.45);
+  --color-cream-2: rgba(251, 248, 242, 0.06);
+  --color-cream-3: rgba(251, 248, 242, 0.14);
+  --color-dusk: #b3c6e8;
+  --color-dusk-dk: #d3def2;
+  --color-dusk-wash: rgba(147, 172, 217, 0.2);
+  --color-lilac: #cbbff0;
+  --color-wave-rest: #9aa3bd;
+  --color-field: rgba(251, 248, 242, 0.08);
+  --color-rust: #ffb4a2;
+}
+.sp :focus-visible {
+  outline-color: #fbf8f2;
+}
+.sp .text-ink-2 {
+  color: rgba(251, 248, 242, 0.74);
+}
+.sp .text-dusk {
+  color: #b3c6e8;
+}
+.sp .text-rust {
+  color: #ffb4a2;
+}
+.sp .border-rule {
+  border-color: rgba(251, 248, 242, 0.25);
+}
+.sp .mp-cover {
+  border-color: rgba(251, 248, 242, 0.28);
+  box-shadow: 0 18px 44px -12px rgba(18, 22, 42, 0.6);
+}
+.sp .mp-time {
+  color: #fbf8f2;
+}
+.sp .mp-time.text-ink-2 {
+  color: rgba(251, 248, 242, 0.74);
+}
+.sp .mp-play {
+  color: #2a2622;
+  background: #fbf8f2;
+}
+.sp .mp-play:hover {
+  background: #b3c6e8;
+}
+.sp .mp-play:active {
+  background: #93acd9;
+}
+.sp .mp-skip {
+  color: #fbf8f2;
+}
+.sp .mp-skip:hover {
+  background: rgba(251, 248, 242, 0.12);
+}
+.sp .mp-skip:active {
+  background: rgba(251, 248, 242, 0.2);
+}
+.sp .mp-range::-webkit-slider-runnable-track {
+  background: linear-gradient(90deg, #b3c6e8 var(--fill, 0%), rgba(251, 248, 242, 0.26) var(--fill, 0%));
+}
+.sp .mp-range::-moz-range-track {
+  background: linear-gradient(90deg, #b3c6e8 var(--fill, 0%), rgba(251, 248, 242, 0.26) var(--fill, 0%));
+}
+.sp .mp-range::-webkit-slider-thumb {
+  background: #fbf8f2;
+  border-color: rgba(18, 22, 42, 0.35);
+}
+.sp .mp-range::-moz-range-thumb {
+  background: #fbf8f2;
+  border-color: rgba(18, 22, 42, 0.35);
+}
+.sp .mp-list {
+  border-top-color: rgba(251, 248, 242, 0.22);
+}
+.sp .mp-row {
+  border-bottom-color: rgba(251, 248, 242, 0.09);
+}
+.sp .mp-row:hover {
+  background: rgba(251, 248, 242, 0.07);
+}
+.sp .mp-row[aria-current="true"] {
+  background: rgba(147, 172, 217, 0.2);
+  box-shadow: inset 3px 0 0 #b3c6e8;
+}
+.sp .mp-head,
+.sp .mp-head:hover {
+  color: rgba(251, 248, 242, 0.74);
+  background: rgba(18, 22, 42, 0.22);
+  border-bottom-color: rgba(251, 248, 242, 0.22);
+}
+.sp .mp-foot {
+  color: rgba(251, 248, 242, 0.74);
+  background: rgba(18, 22, 42, 0.6);
+  border-top-color: rgba(251, 248, 242, 0.2);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.sp .mp-link:hover {
+  color: #fbf8f2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-bg-img {
+    animation: none;
+  }
+}
+html[data-calm="true"] .sp-bg-img {
+  animation: none;
 }

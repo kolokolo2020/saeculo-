@@ -280,3 +280,22 @@ export const MoonGlyph = (p: P) => (
     <path d="M13.25 9.6A5.5 5.5 0 0 1 6.4 2.75a5.5 5.5 0 1 0 6.85 6.85z" />
   </L>
 );
+
+// A record, drawn from circles: the black vinyl with a groove or two, a
+// light rim, and the label in the middle round the hole.
+const RECORD = Array.from({ length: 32 }, (_, y) =>
+  Array.from({ length: 32 }, (_, x) => {
+    const d = Math.hypot(x + 0.5 - 16, y + 0.5 - 16.5);
+    if (d > 13.6) return ".";
+    if (d > 12.6) return "k";
+    if (d < 1.4) return "k";
+    if (d < 5) return d < 4.2 ? "L" : "l";
+    if (Math.abs(d - 8.2) < 0.45 || Math.abs(d - 10.8) < 0.45) return "g";
+    // a glint across the vinyl, upper left
+    if (x - y > -4 && x - y < -1 && x + y < 26) return "h";
+    return "v";
+  }).join(""),
+);
+export function SongsIcon({ size }: P) {
+  return <Pix rows={RECORD} size={size} pal={{ k: "#2a2622", v: "#36312c", g: "#4a443d", h: "#5d564d", L: "#c4553b", l: "#9e3f2b" }} />;
+}

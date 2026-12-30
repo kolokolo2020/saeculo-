@@ -27,20 +27,22 @@ const errors = [];
 
 const browser = await chromium.launch({ executablePath: CHROME, args: ["--autoplay-policy=no-user-gesture-required"] });
 
-async function open({ seen = true, viewport = { width: 1366, height: 800 }, hash = "", reduced = false, mobile = false, init, now, path = "/", gestures = false } = {}) {
+async function open({ seen = true, viewport = { width: 1366, height: 800 }, hash = "", reduced = false, mobile = false, init, now, path = "/", gestures = false, front = "beats" } = {}) {
   const ctx = await browser.newContext({
     viewport,
     reducedMotion: reduced ? "reduce" : "no-preference",
     ...(mobile ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}),
   });
   await ctx.addInitScript(
-    ([seen, init]) => {
+    ([seen, init, front]) => {
       if (sessionStorage.getItem("verify-init")) return;
       sessionStorage.setItem("verify-init", "1");
       if (seen) localStorage.setItem("saeculo-intro-seen", "1");
+      // the player the visit opens on: most checks are about Beats (null: a first visit, Songs)
+      if (front) localStorage.setItem("saeculo-front", front);
       if (init) for (const [k, v] of Object.entries(init)) localStorage.setItem(k, v);
     },
-    [seen, init ?? null],
+    [seen, init ?? null, front],
   );
   // like a real first visit: no click or key yet until there is one (automation
   // otherwise counts the page as already clicked)
@@ -65,6 +67,10 @@ const audio = (page) =>
     return { paused: a.paused, t: a.currentTime, src: a.getAttribute("src") ?? a.src };
   });
 const game = (page) => page.evaluate(() => window.__game.state());
+/** The Songs player (Apple's previews): its own audio element, not in the page. */
+const song = (page) => page.evaluate(() => ({ paused: window.__songs.paused(), src: window.__songs.src(), level: window.__songs.level() }));
+/** Nothing playing: no beat and no song. */
+const silent = async (page) => (await audio(page)).paused && (await song(page)).paused;
 /** Click the waveform at a point in time. */
 async function seekTo(page, seconds) {
   const wave = page.getByTestId("waveform");
@@ -81,7 +87,7 @@ const hold = async (page, key, ms) => {
 try {
   // ---------------------------------------------------------------- intro
   {
-    const { ctx, page } = await open({ seen: false, gestures: true });
+    const { ctx, page } = await open({ seen: false, gestures: true, front: null });
     const intro = page.getByRole("dialog", { name: "Intro" });
     check("first visit: intro shows", await intro.isVisible());
     check(
@@ -95,7 +101,7 @@ try {
     const ph = () => intro.getAttribute("data-phase").catch(() => null);
     check("intro: plays by itself, from outside the building", (await ph()) === "outside");
     check("intro: nothing to press (no prompt)", (await page.getByRole("button", { name: /press any key|tap to play/i }).count()) === 0);
-    check("intro: no sound without a click or a key", (await audio(page)).paused);
+    check("intro: no sound without a click or a key", (await silent(page)));
     /** The share of the intro's canvas in the music software's clip colours (the purple bass, the green drums). */
     const clips = () =>
       page.evaluate(() => {
@@ -128,11 +134,11 @@ try {
       check("axe: no violations on the intro", v.length === 0, v.join(", "));
     }
     await page.waitForFunction(() => document.querySelector('[role="dialog"]')?.dataset.phase === "screen", null, { timeout: 5000 }).catch(() => {});
-    check("intro: into the screen, the desktop there behind it", (await ph()) === "screen" && (await page.getByTestId("window-beats").isVisible()));
+    check("intro: into the screen, the desktop there behind it", (await ph()) === "screen" && (await page.getByTestId("window-songs").isVisible()));
     await page.waitForTimeout(1300);
-    check("intro: lands on the desktop with Beats open, by itself", (await intro.count()) === 0 && (await page.getByTestId("window-beats").isVisible()));
+    check("intro: lands on the desktop with Songs open, by itself", (await intro.count()) === 0 && (await page.getByTestId("window-songs").isVisible()));
     check("intro: remembered", (await page.evaluate(() => localStorage.getItem("saeculo-intro-seen"))) === "1");
-    check("intro: no click, no sound (the beat waits in the player)", (await audio(page)).paused);
+    check("intro: no click, no sound (the songs wait in the player)", (await silent(page)));
     await page.reload({ waitUntil: "networkidle" });
     await page.waitForTimeout(400);
     check("returning visit: no intro", (await page.getByRole("dialog", { name: "Intro" }).count()) === 0);
@@ -142,43 +148,111 @@ try {
     check("replay intro from the clock menu", await page.getByRole("dialog", { name: "Intro" }).isVisible());
     await page.waitForFunction(() => document.querySelector('[role="dialog"]')?.dataset.phase === "room", null, { timeout: 6000 }).catch(() => {});
     await page.waitForTimeout(200);
-    check("replay: the beat starts by itself in the room (the page has had a click)", !(await audio(page)).paused);
+    check("replay: the newest song starts by itself in the room (the page has had a click)", !(await silent(page)));
     await page.getByRole("button", { name: /skip/i }).click();
     await page.waitForTimeout(500);
-    check("intro: skip lands on the desktop with Beats open, music on", (await page.getByRole("dialog", { name: "Intro" }).count()) === 0 && (await page.getByTestId("window-beats").isVisible()) && !(await audio(page)).paused);
+    check("intro: skip lands on the desktop with Songs open, the song on", (await page.getByRole("dialog", { name: "Intro" }).count()) === 0 && (await page.getByTestId("window-songs").isVisible()) && !(await silent(page)));
     await page.getByRole("button", { name: "Clock and settings" }).click();
     await page.getByRole("menuitem", { name: "Replay intro" }).click();
     await page.waitForTimeout(300);
     await page.keyboard.press("Escape");
     await page.waitForTimeout(300);
-    check("Escape skips the intro", (await page.getByRole("dialog", { name: "Intro" }).count()) === 0 && !(await audio(page)).paused);
+    check("Escape skips the intro", (await page.getByRole("dialog", { name: "Intro" }).count()) === 0 && !(await silent(page)));
     await page.getByTestId("icon-socials").click();
     await page.waitForTimeout(300);
     check("intro: nothing left blocking clicks after it", await page.getByTestId("window-socials").isVisible());
     await ctx.close();
   }
   {
-    const { ctx, page } = await open({ seen: false, gestures: true });
+    const { ctx, page } = await open({ seen: false, gestures: true, front: null });
     const intro = page.getByRole("dialog", { name: "Intro" });
     await page.waitForTimeout(200);
     await page.mouse.click(683, 400);
     await page.waitForTimeout(300);
-    check("intro: a click on the way starts the beat", !(await audio(page)).paused && (await intro.count()) === 1);
+    check("intro: a click on the way starts the newest song", !(await silent(page)) && (await intro.count()) === 1);
     await page.waitForTimeout(3300);
-    check("intro: and hurries it in, to the desktop, music on", (await intro.count()) === 0 && (await page.getByTestId("window-beats").isVisible()) && !(await audio(page)).paused);
+    check("intro: and hurries it in, to the desktop, music on", (await intro.count()) === 0 && (await page.getByTestId("window-songs").isVisible()) && !(await silent(page)));
     await ctx.close();
   }
   {
-    const { ctx, page } = await open({ seen: false, mobile: true, viewport: { width: 390, height: 844 } });
+    const { ctx, page } = await open({ seen: false, mobile: true, viewport: { width: 390, height: 844 }, front: null });
     const intro = page.getByRole("dialog", { name: "Intro" });
     check("intro on a phone: fits the screen", (await page.evaluate(() => document.documentElement.scrollWidth)) <= 390);
     await page.waitForFunction(() => document.querySelector('[role="dialog"]')?.dataset.phase === "room", null, { timeout: 6000 }).catch(() => {});
     check("intro on a phone: into the room by itself", (await intro.getAttribute("data-phase")) === "room");
     await page.locator('[role="dialog"]').tap({ position: { x: 195, y: 500 } });
     await page.waitForTimeout(300);
-    check("intro on a phone: a tap starts the beat", !(await audio(page)).paused);
+    check("intro on a phone: a tap starts the newest song", !(await silent(page)));
     await page.waitForTimeout(3500);
-    check("intro on a phone: lands on the desktop, music on", (await intro.count()) === 0 && !(await audio(page)).paused);
+    check("intro on a phone: lands on the desktop, music on", (await intro.count()) === 0 && !(await silent(page)));
+    await ctx.close();
+  }
+
+  // ---------------------------------------------------------------- songs
+  {
+    const { ctx, page } = await open({ front: null });
+    const songs = JSON.parse(readFileSync(new URL("../src/data/songs.json", import.meta.url), "utf8"));
+    check("Songs opens first, on its own", (await page.getByTestId("window-songs").isVisible()) && (await page.getByTestId("window-beats").count()) === 0);
+    check("Songs: the songs from Apple Music, newest first", (await page.locator("[data-testid^=song-]").count()) === songs.length && songs.length > 0 && (await page.locator("[data-testid^=song-]").first().textContent()).includes(songs[0].title));
+    check("Songs: the beat albums are left out", songs.every((s) => !["Skelly Pack", "Sciamachy"].includes(s.release)));
+    check("Songs: each song once", new Set(songs.map((s) => s.id)).size === songs.length);
+    check("Songs: every cover is in the site", songs.every((s) => s.cover.startsWith("/covers/songs/")) && (await page.getByTestId("songs-cover").isVisible()));
+    check("Songs: links to the whole song", (await page.getByRole("link", { name: /Apple Music/ }).first().getAttribute("href")).startsWith("https://music.apple.com/") && (await page.getByRole("link", { name: /Spotify/ }).first().getAttribute("href")).startsWith("https://open.spotify.com/"));
+    check("Songs: nothing plays by itself", await silent(page));
+    check("Songs: the taskbar shows the song", (await page.getByTestId("mini-player").textContent()).includes(songs[0].title));
+    const second = songs[1];
+    await page.getByTestId(`song-${second.id}`).click();
+    await page.waitForTimeout(2500);
+    const sp = await song(page);
+    check("Songs: a row plays its 30-second preview from Apple", !sp.paused && sp.src === second.preview, sp.src);
+    check("Songs: the row says it's playing", (await page.getByTestId(`song-${second.id}`).getAttribute("aria-current")) === "true" && (await page.getByTestId("songs-lcd").textContent()).includes("PREVIEW PLAYING"));
+    check("Songs: behind it, the playing song's cover, blurred", (await page.getByTestId("songs-backdrop").getAttribute("data-cover")) === second.cover && (await page.locator("[data-testid=songs-backdrop] img").evaluate((i) => getComputedStyle(i).filter)).includes("blur"));
+    check("Songs: glass, not Beats' paper", await page.getByTestId("window-songs").evaluate((w) => getComputedStyle(w).backdropFilter.includes("blur") && getComputedStyle(w.querySelector(".mp")).backgroundColor === "rgba(0, 0, 0, 0)"));
+    check("Songs: the taskbar follows", (await page.getByTestId("mini-player").textContent()).includes(second.title));
+    await page.getByTestId("window-songs").getByRole("button", { name: "Next song" }).click();
+    await page.waitForTimeout(1500);
+    check("Songs: next song", (await song(page)).src === songs[2].preview && !(await song(page)).paused);
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press("Space");
+    await page.waitForTimeout(300);
+    check("Songs: Space pauses the song in Songs", (await song(page)).paused && (await audio(page)).paused);
+    await page.keyboard.press("Space");
+    await page.waitForTimeout(800);
+    check("Songs: Space plays it again", !(await song(page)).paused);
+    // one at a time: a beat stops the song, a song stops the beat
+    await page.getByTestId("songs-to-beats").click();
+    await page.waitForTimeout(300);
+    check("Songs: on to Beats", await page.getByTestId("window-beats").isVisible());
+    await page.getByTestId("deck-play").click();
+    await page.waitForTimeout(800);
+    check("a beat stops the song", !(await audio(page)).paused && (await song(page)).paused);
+    check("the taskbar's back on the beat", (await page.getByTestId("mini-player").textContent()).includes("care4me"));
+    await page.getByTestId("icon-songs").click();
+    await page.getByTestId("songs-play").click();
+    await page.waitForTimeout(1200);
+    check("a song stops the beat", (await audio(page)).paused && !(await song(page)).paused);
+    await page.getByTestId("songs-play").click();
+    await page.keyboard.press("1");
+    await page.waitForTimeout(200);
+    check("shortcut: 1 opens Songs", await page.getByTestId("window-songs").isVisible());
+    if (axeSource) {
+      await page.addScriptTag({ content: axeSource });
+      const v = await page.evaluate(async () => (await window.axe.run(document.querySelector("[data-testid=window-songs]"), { resultTypes: ["violations"] })).violations.map((x) => `${x.id} (${x.nodes.length})`));
+      check("axe: no violations in Songs", v.length === 0, v.join(", "));
+    }
+    // the last one the visitor was in is where the next visit opens
+    await page.getByTestId("icon-beats").click();
+    await page.reload({ waitUntil: "networkidle" });
+    await page.waitForTimeout(400);
+    check("Songs: a visitor last in Beats comes back to Beats", (await page.getByTestId("window-beats").isVisible()) && (await page.getByTestId("window-songs").count()) === 0);
+    await ctx.close();
+  }
+  {
+    const { ctx, page } = await open({ front: null, mobile: true, viewport: { width: 390, height: 844 } });
+    check("Songs on a phone: fits the screen", (await page.getByTestId("window-songs").isVisible()) && (await page.evaluate(() => document.documentElement.scrollWidth)) <= 390);
+    await page.locator("[data-testid^=song-]").nth(2).tap();
+    await page.waitForTimeout(2000);
+    check("Songs on a phone: a tap plays the preview", !(await song(page)).paused);
     await ctx.close();
   }
 
@@ -187,7 +261,9 @@ try {
     const { ctx, page } = await open();
     check("Beats opens by default", await page.getByTestId("window-beats").isVisible());
     check("tracklist lists the beats", (await page.locator("[data-testid^=track-]").count()) === 12);
-    check("one album cover for every beat", (await page.locator("[data-testid=window-beats] img").count()) === 1 && decodeURIComponent(await page.locator("[data-testid=window-beats] img").getAttribute("src")).includes("url=/covers/saeculo.jpg"));
+    check("one album cover for every beat", (await page.locator("[data-testid=window-beats] .mp-cover img").count()) === 1 && decodeURIComponent(await page.locator("[data-testid=window-beats] .mp-cover img").getAttribute("src")).includes("url=/covers/saeculo.jpg"));
+    check("Beats: the same glass as Songs, over the album cover", (await page.getByTestId("beats-backdrop").getAttribute("data-cover")) === "/covers/saeculo.jpg" && (await page.getByTestId("window-beats").evaluate((w) => getComputedStyle(w).backdropFilter.includes("blur"))));
+    check("wallpaper: the cat in the snow by day", (await page.evaluate(() => getComputedStyle(document.querySelector(".wallpaper"), "::before").backgroundImage)).includes("/wallpaper/day.jpg"));
     await page.getByTestId("deck-play").click();
     await page.waitForTimeout(1200);
     const a1 = await audio(page);
@@ -238,9 +314,9 @@ try {
       const play = css("[data-testid=deck-play]");
       return { winBg: win.backgroundColor, winBorder: win.borderTopWidth, winShadow: win.boxShadow, titleBg: title.backgroundImage, capShadow: cap.boxShadow, capRadius: parseFloat(cap.borderTopLeftRadius), mp: css(".mp").backgroundColor, playImg: play.backgroundImage, playShadow: play.boxShadow };
     });
-    check("theme: windows are flat paper with a hairline and a soft shadow", look.winBg === "rgb(251, 248, 242)" && look.winBorder === "1px" && !look.winShadow.includes("inset") && look.titleBg === "none", JSON.stringify(look).slice(0, 160));
+    check("theme: windows have a hairline and a soft shadow, no bevels", look.winBorder === "1px" && !look.winShadow.includes("inset") && look.titleBg === "none", JSON.stringify(look).slice(0, 160));
     check("theme: flat buttons (no bevels), rounded corners", look.capShadow === "none" && look.capRadius >= 4 && look.playImg === "none" && !look.playShadow.includes("inset"));
-    check("theme: the player is on the same paper, not night-blue glass", look.mp === "rgb(251, 248, 242)");
+    check("theme: the players are glass over their cover, not paper", look.mp === "rgba(0, 0, 0, 0)" && look.winBg.startsWith("rgba("));
     // the clock menu: still visuals is the one setting left
     await page.getByRole("button", { name: "Clock and settings" }).click();
     check("clock menu: no visualizer options, still visuals stays", (await page.getByRole("menu").getByRole("menuitem", { name: /led|wave/i }).count()) === 0 && (await page.getByRole("menuitemcheckbox", { name: "Still visuals" }).count()) === 1);
@@ -262,16 +338,16 @@ try {
     await page.getByRole("button", { name: "Shuffle" }).click();
     check("the tab shows what's playing", (await page.title()).startsWith("▶ "));
     // keyboard shortcuts, from the desktop
-    await page.locator("main").click({ position: { x: 700, y: 700 } });
+    await page.locator("main").click({ position: { x: 1250, y: 640 } });
     await page.keyboard.press("Space");
     await page.waitForTimeout(200);
     check("shortcut: Space pauses", (await audio(page)).paused);
     await page.keyboard.press("Space");
     await page.waitForTimeout(300);
     check("shortcut: Space plays", !(await audio(page)).paused);
-    await page.keyboard.press("2");
+    await page.keyboard.press("3");
     await page.waitForTimeout(200);
-    check("shortcut: 2 opens Socials", await page.getByTestId("window-socials").isVisible());
+    check("shortcut: 3 opens Socials", await page.getByTestId("window-socials").isVisible());
     await page.keyboard.press("?");
     check("shortcut: ? lists the shortcuts", await page.getByTestId("shortcuts").isVisible());
     await page.keyboard.press("Escape");
@@ -286,7 +362,10 @@ try {
     await page.getByTestId("icon-socials").click();
     await page.waitForTimeout(400);
     check("music keeps playing with Beats closed", !(await audio(page)).paused);
-    check("compact player shows the track", (await page.getByTestId("mini-player").textContent()).includes("dull knife"));
+    // the taskbar catches up with the track a moment later
+    let shown = "";
+    for (let i = 0; i < 15 && !(shown = await page.getByTestId("mini-player").textContent()).includes("dull knife"); i++) await page.waitForTimeout(200);
+    check("compact player shows the track", shown.includes("dull knife"), shown);
     await page.getByTestId("mini-play").click();
     await page.waitForTimeout(200);
     check("compact player pauses", (await audio(page)).paused);
@@ -318,7 +397,7 @@ try {
   }
   {
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 800 } });
-    await ctx.addInitScript(() => localStorage.setItem("saeculo-intro-seen", "1"));
+    await ctx.addInitScript(() => (localStorage.setItem("saeculo-intro-seen", "1"), localStorage.setItem("saeculo-front", "beats")));
     await ctx.route("**/audio/care4me*", (r) => r.fulfill({ status: 404, body: "" }));
     const page = await ctx.newPage();
     await page.goto(BASE, { waitUntil: "networkidle" });
@@ -519,7 +598,7 @@ try {
       for (let i = 0; i < d.length; i += 4) if (d[i + 3] === 255 && want.every((v, k) => Math.abs(d[i + k] - v) <= 2)) return hex;
       return "";
     });
-    check("Beats: the unplayed waveform is drawn in --color-wave-rest", rest === "#a39a89", rest);
+    check("Beats: the unplayed waveform is drawn in --color-wave-rest", rest === "#9aa3bd", rest);
     const html = await (await page.request.get(BASE + "/")).text();
     check("first load: the page itself carries no waveform data", !html.includes('"peaks"') && !/\[0\.\d+,0\.\d+,0\.\d+,0\.\d+,0\.\d+,0\.\d+,0\.\d+,0\.\d+/.test(html));
     // the tracklist: how many rows are wholly in view without scrolling
@@ -1208,8 +1287,8 @@ try {
   // ------------------------------------------------- where windows open
   {
     const { ctx, page } = await open();
-    await page.keyboard.press("2");
     await page.keyboard.press("3");
+    await page.keyboard.press("4");
     await page.waitForTimeout(700);
     const [b, so, co] = await Promise.all(["beats", "socials", "contact"].map((id) => page.getByTestId(`window-${id}`).boundingBox()));
     check("1366px: Socials and Contact open beside Beats, not over it", b.x >= 116 && b.x + b.width <= so.x && b.x + b.width <= co.x && co.x + co.width <= 1366, `${Math.round(b.x + b.width)} | ${Math.round(so.x)}, ${Math.round(co.x)}`);
@@ -1240,7 +1319,7 @@ try {
       check("axe: no violations on a phone, Beats open", pv.length === 0, pv.join(", "));
     }
     // all three windows open: every one has a button on the taskbar, in reach
-    for (const k of ["2", "3"]) {
+    for (const k of ["3", "4"]) {
       await page.keyboard.press(k);
       await page.waitForTimeout(250);
     }
@@ -1309,7 +1388,7 @@ try {
   {
     // night: from the system's dark mode until chosen, then remembered
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 800 }, colorScheme: "dark" });
-    await ctx.addInitScript(() => localStorage.setItem("saeculo-intro-seen", "1"));
+    await ctx.addInitScript(() => (localStorage.setItem("saeculo-intro-seen", "1"), localStorage.setItem("saeculo-front", "beats")));
     let page = await ctx.newPage();
     page.on("pageerror", (e) => errors.push(String(e)));
     await page.goto(BASE + "/", { waitUntil: "networkidle" });
@@ -1317,15 +1396,15 @@ try {
     const look = () =>
       page.evaluate(() => ({
         theme: document.documentElement.dataset.theme,
-        paper: getComputedStyle(document.querySelector(".mp")).backgroundColor,
+        paper: getComputedStyle(document.body).getPropertyValue("--color-cream").trim(),
         meta: document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
       }));
     let l = await look();
-    check("night: follows the system's dark mode at first", l.theme === "night" && l.paper === "rgb(30, 28, 25)" && l.meta === "#262320", JSON.stringify(l));
+    check("night: follows the system's dark mode at first", l.theme === "night" && l.paper === "#171b2d" && l.meta === "#1e2338", JSON.stringify(l));
     await page.getByRole("button", { name: "Clock and settings" }).click();
     await page.getByRole("menuitemcheckbox", { name: /Night/ }).click();
     l = await look();
-    check("night: the clock menu turns it off (day paper)", l.theme === "day" && l.paper === "rgb(251, 248, 242)");
+    check("night: the clock menu turns it off (day paper)", l.theme === "day" && l.paper === "#fbf8f2");
     await page.keyboard.press("Escape");
     await page.reload({ waitUntil: "networkidle" });
     check("night: the choice is remembered over the system's", (await page.evaluate(() => document.documentElement.dataset.theme)) === "day");
@@ -1333,7 +1412,7 @@ try {
     check("night: the taskbar switch shows light", (await sw.getAttribute("aria-checked")) === "false");
     await sw.click();
     l = await look();
-    check("night: the taskbar switch turns it on", l.theme === "night" && l.paper === "rgb(30, 28, 25)" && (await sw.getAttribute("aria-checked")) === "true");
+    check("night: the taskbar switch turns it on", l.theme === "night" && l.paper === "#171b2d" && (await sw.getAttribute("aria-checked")) === "true");
     await sw.click();
     check("night: and back off", (await page.evaluate(() => document.documentElement.dataset.theme)) === "day");
     await page.keyboard.press("n");

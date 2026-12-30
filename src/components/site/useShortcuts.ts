@@ -3,23 +3,24 @@
 import { useEffect } from "react";
 import { usePlayerStore } from "@/components/player/playerStore";
 import { TRACKS } from "@/data/tracks";
-import { useSiteStore, type WindowId } from "./siteStore";
+import { useSongsStore } from "@/components/songs/songsStore";
+import { activeWindow, useSiteStore, type WindowId } from "./siteStore";
 
 // Keyboard shortcuts for the desktop. They stay out of the way: nothing
 // fires while typing, while a control that uses the key has focus, or
 // while the intro or the game is open.
 export const SHORTCUTS: [string, string][] = [
-  ["Space", "play / pause"],
+  ["Space", "play / pause (the song in Songs, else the beat)"],
   ["← →", "back / forward 5 seconds"],
   ["Shift + ← →", "previous / next beat"],
   ["M", "mute"],
   ["L", "loop 8 bars / stop looping"],
   ["N", "night / day"],
-  ["1 2 3 4", "Beats, Socials, Contact, Game"],
+  ["1 – 5", "Songs, Beats, Socials, Contact, Game"],
   ["?", "these shortcuts"],
 ];
 
-const PLACES: (WindowId | "game")[] = ["beats", "socials", "contact", "game"];
+const PLACES: (WindowId | "game")[] = ["songs", "beats", "socials", "contact", "game"];
 
 export function useShortcuts() {
   useEffect(() => {
@@ -33,7 +34,8 @@ export function useShortcuts() {
       const onButton = !!el?.closest("button, a");
       if (e.key === " " && !onButton) {
         e.preventDefault();
-        player.toggle();
+        if (activeWindow(site) === "songs") useSongsStore.getState().toggle();
+        else player.toggle();
       } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         if (el?.closest("[role=group], ol")) return;
         e.preventDefault();
@@ -46,7 +48,7 @@ export function useShortcuts() {
         player.toggleLoop();
       } else if (e.key === "n" || e.key === "N") {
         site.setNight(!site.night);
-      } else if (["1", "2", "3", "4"].includes(e.key)) {
+      } else if (["1", "2", "3", "4", "5"].includes(e.key)) {
         const id = PLACES[Number(e.key) - 1];
         if (id === "game") site.setGameOpen(true);
         else site.openWindow(id);

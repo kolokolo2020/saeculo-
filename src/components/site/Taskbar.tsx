@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { usePlayerStore, useCurrentTrack } from "@/components/player/playerStore";
-import { BeatsIcon, ChevronUpGlyph, ContactIcon, MoonGlyph, NextGlyph, PauseGlyph, PlayGlyph, SocialsIcon, SunGlyph } from "./Icons";
+import { useCurrentSong, useSongsStore } from "@/components/songs/songsStore";
+import { BeatsIcon, ChevronUpGlyph, ContactIcon, MoonGlyph, NextGlyph, PauseGlyph, PlayGlyph, SocialsIcon, SongsIcon, SunGlyph } from "./Icons";
 import { ALBUM } from "@/data/tracks";
 import { activeWindow, useSiteStore, WINDOW_IDS, WINDOW_TITLES, type WindowId } from "./siteStore";
 import { TASKBAR_H } from "./Window";
@@ -12,9 +13,45 @@ import { TASKBAR_H } from "./Window";
 // there, so the music is never more than one click away) and the clock,
 // which opens the few settings the site has.
 
-const TASK_ICONS: Record<WindowId, typeof BeatsIcon> = { beats: BeatsIcon, socials: SocialsIcon, contact: ContactIcon };
+const TASK_ICONS: Record<WindowId, typeof BeatsIcon> = { songs: SongsIcon, beats: BeatsIcon, socials: SocialsIcon, contact: ContactIcon };
+
+/** The compact player while a song's on: its cover, title, the preview's progress. */
+function SongMini({ compact }: { compact: boolean }) {
+  const song = useCurrentSong();
+  const playing = useSongsStore((s) => s.playing);
+  const currentTime = useSongsStore((s) => s.currentTime);
+  const duration = useSongsStore((s) => s.duration);
+  const { toggle, next } = useSongsStore.getState();
+  const openWindow = useSiteStore((s) => s.openWindow);
+  if (!song) return null;
+  const pct = duration ? (currentTime / duration) * 100 : 0;
+  return (
+    <div className="tray min-w-0 gap-0.5 pr-0.5 pl-[3px]" data-testid="mini-player">
+      <button className={`tray-link flex h-[28px] min-w-0 items-center gap-2 pl-[1px] text-left ${compact ? "max-sm:pr-0.5 sm:pr-1.5" : "pr-1.5"}`} onClick={() => openWindow("songs")} aria-label={`Open Songs: ${song.title}`}>
+        <Image src={song.cover} alt="" width={26} height={26} quality={90} className="h-[26px] w-[26px] shrink-0 rounded-[5px] border border-edge object-cover" />
+        <span className={`flex min-w-0 flex-col justify-center leading-tight ${compact ? "max-sm:hidden" : ""}`}>
+          <span className="max-w-[22vw] truncate text-[12.5px] font-medium sm:max-w-[150px]">{song.title}</span>
+          <span className="relative mt-[3px] hidden h-[2px] w-[104px] overflow-hidden rounded-full bg-rule sm:block" aria-hidden>
+            <span className="absolute inset-y-0 left-0 bg-dusk" style={{ width: `${pct}%` }} />
+          </span>
+        </span>
+      </button>
+      <button className="tray-btn" onClick={toggle} aria-label={playing ? "Pause" : "Play"} data-testid="mini-play">
+        {playing ? <PauseGlyph size={12} /> : <PlayGlyph size={12} />}
+      </button>
+      <button className="tray-btn" onClick={next} aria-label="Next song">
+        <NextGlyph size={12} />
+      </button>
+    </div>
+  );
+}
 
 function MiniPlayer({ compact }: { compact: boolean }) {
+  const songOn = useSongsStore((s) => s.active);
+  return songOn ? <SongMini compact={compact} /> : <BeatMini compact={compact} />;
+}
+
+function BeatMini({ compact }: { compact: boolean }) {
   const track = useCurrentTrack();
   const playing = usePlayerStore((s) => s.playing);
   const status = usePlayerStore((s) => s.status);

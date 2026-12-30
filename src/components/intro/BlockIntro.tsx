@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { setMuffle, usePlayerStore } from "@/components/player/playerStore";
-import { useSiteStore } from "@/components/site/siteStore";
+import { readFront, useSiteStore } from "@/components/site/siteStore";
+import { useSongsStore } from "@/components/songs/songsStore";
 import { createScene, T, type Shot } from "./block";
 import { hush } from "./city";
 import s from "./block.module.css";
@@ -13,8 +14,9 @@ import s from "./block.module.css";
 // the laptop open on the desk, where the music software is open on a
 // finished beat (the instruments, the bass and the drums laid out, the
 // playhead running), and into the screen, which gives way to the desktop
-// with Beats open. Nothing to press. Sound needs a gesture: a click or a
-// key on the way starts the beat (from the laptop, muffled, opening up as
+// with Songs open (Beats, for a visitor who was last in Beats). Nothing
+// to press. Sound needs a gesture: a click or a key on the way starts the
+// newest song's preview (or the beat) (from the laptop, muffled, opening up as
 // the camera gets to the screen) and hurries it along; if the page has
 // already had one (a replay from the clock menu), the beat starts by
 // itself as the camera gets into the room. Skip or Esc skips it;
@@ -24,6 +26,8 @@ import s from "./block.module.css";
 
 type Phase = Shot | "out";
 
+/** How loud the song is from outside (it comes up to full at the screen). */
+const QUIET = 0.3;
 /** Hurrying along: how much faster the clock runs. */
 const HURRY = 2.2;
 /** The still version: how long the picture stays, and the fade. */
@@ -49,18 +53,29 @@ export default function BlockIntro({ onDone, onReveal }: { onDone: () => void; o
     onRevealRef.current = onReveal;
   }, [onDone, onReveal]);
 
-  /** The beat, from the laptop: muffled until the camera's at the screen. */
+  /** The visit opens on the songs (not Beats): the music is the newest song's preview. */
+  const [songsFirst] = useState(() => readFront() === "songs");
+
+  /** The music, from the laptop: muffled (or quiet) until the camera's at the screen. */
   const startMusic = useCallback((muffled: boolean) => {
     const p = usePlayerStore.getState();
     if (p.playing) return;
+    if (songsFirst) {
+      const songs = useSongsStore.getState();
+      if (songs.playing) return;
+      songs.setLevel(muffled ? QUIET : 1);
+      songs.play(0);
+      return;
+    }
     if (muffled) setMuffle(0.6, 0);
     p.play();
     if (muffled) setMuffle(0, Math.max(0.3, (T.open - clock.current.now) / 1000));
-  }, []);
+  }, [songsFirst]);
 
   const finish = useCallback((fast = false) => {
     if (done.current) return;
     done.current = true;
+    useSongsStore.getState().setLevel(1);
     hush(fast ? 0.1 : 0.4);
     setMuffle(0, fast ? 0.2 : 0.6);
     onDoneRef.current();
@@ -68,6 +83,7 @@ export default function BlockIntro({ onDone, onReveal }: { onDone: () => void; o
 
   // music already playing (a replay): it goes quiet, behind the walls, and opens up on the way in
   useEffect(() => {
+    if (useSongsStore.getState().playing) useSongsStore.getState().setLevel(QUIET);
     if (usePlayerStore.getState().playing) {
       setMuffle(1, 0.6);
       if (!reduced) setMuffle(0, (T.open - 300) / 1000);
@@ -118,6 +134,8 @@ export default function BlockIntro({ onDone, onReveal }: { onDone: () => void; o
       last = real;
       const shot = scene.frame(c.now);
       if (done.current) return;
+      // the song gets louder as the camera gets to the laptop
+      if (useSongsStore.getState().playing) useSongsStore.getState().setLevel(QUIET + (1 - QUIET) * Math.min(1, c.now / T.open));
       if (shot === "room" && phaseRef.current === "outside" && activated()) startMusic(true);
       if (shot === "screen" && phaseRef.current !== "screen") {
         if (activated()) startMusic(false);

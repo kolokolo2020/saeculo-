@@ -1,9 +1,15 @@
 # saeculo
 
-The site for saeculo's instrumentals: an old desktop drawn flat and clean
-(warm paper and hairlines, classic-Mac pinstripes on the title bars,
-Windows-style buttons and taskbar), with four things on it.
+The site for saeculo's music: an old desktop drawn flat and clean
+(paper windows and hairlines, classic-Mac pinstripes on the title bars,
+Windows-style buttons and taskbar) on blue, with five things on it. The
+wallpaper is saeculo's photo of the cat in the snow (by night, the same
+photo gone blue: `public/wallpaper/`), on the right beside the windows,
+under a fine dot screen; night turns the whole desktop indigo. The two
+players, Songs and Beats, are deep indigo glass over their cover,
+blurred.
 
+- **Songs**: the released songs, from Apple Music, as 30-second previews.
 - **Beats**: the MP3s, as a folder wired to one player.
 - **Socials**: the real links.
 - **Contact**: a short form that emails saeculo.
@@ -25,9 +31,10 @@ snare, hi-hat, perc), with their clips across 32 bars (notes, the 808's
 waveform, the drum hits), meters moving, and the playhead running at the
 beat's tempo. It's drawn live at whatever size the camera shows it, so
 it's sharp all the way in. Then the screen gives way to the desktop with
-Beats open. Nothing to press. Sound needs a gesture: a click or a key on
-the way starts the beat (from the laptop, muffled, opening up as the camera
-reaches the screen) and hurries the push along; if the page has already had
+Songs open (Beats, for a visitor who was last in Beats). Nothing to press.
+Sound needs a gesture: a click or a key on the way starts the newest
+song's preview (from the laptop, quiet, coming up as the camera reaches
+the screen; for a Beats visitor, the beat, muffled, opening up) and hurries the push along; if the page has already had
 one (a replay from the clock menu), the beat starts by itself in the room;
 otherwise it lands quiet with the beat ready in the player. Skip or Esc
 skips it. It plays once per browser, and the clock menu in the taskbar
@@ -43,6 +50,30 @@ music software on the screen; `block.module.css` the styles). The earlier
 intros' files (`BootIntro.tsx`, `scene.ts`, `sounds.ts`,
 `intro.module.css`, and the night sounds in `city.ts`) are still in the
 folder, unused.
+
+## Songs
+
+saeculo's released songs, newest first, in their own player: Apple
+Music's 30-second previews, one after the other, with each song's
+release, year and full length, and links out to the whole song on Apple
+Music and to saeculo on Spotify. The beat albums (Skelly Pack, Sciamachy)
+are left out; their beats are in Beats. It's the window a visit opens on,
+unless the visit is for a beat (a beat page or share link), or the visitor
+was last in Beats (whichever of the two players was in front last is
+remembered). It's glass like Beats: deep indigo over the playing song's cover,
+blurred right out (it fades to the next cover), cream text and buttons,
+and the dusk accent lightened as at night. Only one player plays at a time: a song
+pauses the beat and a beat pauses the song; the game pauses the song too.
+The taskbar's player shows whichever one is on. Space plays/pauses the
+song while Songs is in front.
+
+The list is `src/data/songs.json`, written by `node scripts/fetch-songs.mjs`
+from Apple's public catalogue (the iTunes Search API, no key), which also
+saves each release's cover into `public/covers/songs/`. Run it again after
+a release (behind a proxy: `NODE_USE_ENV_PROXY=1`). The previews stream
+from Apple (`audio-ssl.itunes.apple.com`) and are never stored. Code:
+`src/components/songs/` (`SongsWindow.tsx`, `songsStore.ts`, the player
+with its own `<audio>`), styles under "the Songs player" in `globals.css`.
 
 ## Beats
 
@@ -122,8 +153,8 @@ cached for a few hours.
 ## Keyboard
 
 On the desktop: Space play/pause, ←/→ five seconds back/forward,
-Shift+←/→ previous/next beat, M mute, L loop 8 bars, N night/day, 1–4 open Beats / Socials / Contact /
-Game, ? lists them (also in the clock menu). They never fire while typing
+Shift+←/→ previous/next beat, M mute, L loop 8 bars, N night/day, 1–5 open Songs / Beats / Socials /
+Contact / Game, ? lists them (also in the clock menu). They never fire while typing
 or while the intro or the game is open. Double-click a title bar (or use
 □) to maximise a window; windows reopen where you left them.
 
@@ -431,12 +462,13 @@ still record.
   Contact, and the site store. Theme tokens are in the `@theme` block of
   `src/app/globals.css` (cream, stone, line, dusk…); fonts: IBM Plex Sans,
   Jersey 10 for window titles, VT323 for the clock and the player's time.
+- `src/components/songs/`: the Songs window and its preview player.
 - `src/components/beats/`: the Beats window and the waveform seek bar
   (`Visualizer.tsx` and `wordmark.ts` are no longer used).
 - `src/components/player/`: the global player store and `<audio>` element.
 - `src/components/intro/`: the intro.
 - `src/components/game/`: the game.
-- `src/data/`: tracks and profile. Change content here.
+- `src/data/`: tracks, songs and profile. Change content here.
 
 The intro and the game are split out and only download when needed.
 

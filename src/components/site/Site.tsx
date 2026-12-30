@@ -1,17 +1,19 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import AudioEngine from "@/components/player/AudioEngine";
 import { readPosition, usePlayerStore } from "@/components/player/playerStore";
 import BeatsWindow from "@/components/beats/BeatsWindow";
+import SongsWindow from "@/components/songs/SongsWindow";
+import { useSongsStore } from "@/components/songs/songsStore";
 import { TRACKS } from "@/data/tracks";
 import { statPlay, visitSource } from "@/lib/stats";
 import { trackIndexFromHash } from "@/lib/trackLink";
 import ContactWindow from "./ContactWindow";
-import { BeatsIcon, ContactIcon, GameIcon, SocialsIcon } from "./Icons";
+import { BeatsIcon, ContactIcon, GameIcon, SocialsIcon, SongsIcon } from "./Icons";
 import ShortcutsCard from "./ShortcutsCard";
-import { applyTheme, readCalm, readTheme, restoreSitePrefs, useSiteStore, type WindowId } from "./siteStore";
+import { applyTheme, readCalm, readFront, readTheme, restoreSitePrefs, useSiteStore, type WindowId } from "./siteStore";
 import SocialsWindow from "./SocialsWindow";
 import Taskbar from "./Taskbar";
 import { useShortcuts } from "./useShortcuts";
@@ -40,6 +42,7 @@ function Wallpaper() {
 }
 
 const ICONS: { id: WindowId | "game"; label: string; Icon: typeof BeatsIcon }[] = [
+  { id: "songs", label: "Songs", Icon: SongsIcon },
   { id: "beats", label: "Beats", Icon: BeatsIcon },
   { id: "socials", label: "Socials", Icon: SocialsIcon },
   { id: "contact", label: "Contact", Icon: ContactIcon },
@@ -53,6 +56,8 @@ export default function Site({ initialTrackId }: { initialTrackId?: string } = {
   const gameOpen = useSiteStore((s) => s.gameOpen);
   const introOpen = useSiteStore((s) => s.introOpen);
   // false while rendering on the server and hydrating, true after
+  /** The player the visit opens on. */
+  const first = useRef<"songs" | "beats">("songs");
   const ready = useSyncExternalStore(
     noop,
     () => true,
@@ -90,8 +95,12 @@ export default function Site({ initialTrackId }: { initialTrackId?: string } = {
         player.resumeAt(left.t);
       }
     }
+    // the visit opens on the songs, unless it's for a beat (a link to one),
+    // or the visitor was in Beats last time
+    first.current = fromLink >= 0 ? "beats" : readFront();
+    if (first.current === "songs") useSongsStore.setState({ active: true });
     const site = useSiteStore.getState();
-    if (document.documentElement.dataset.intro === "skip") site.openWindow("beats");
+    if (document.documentElement.dataset.intro === "skip") site.openWindow(first.current);
     else site.setIntroOpen(true);
   }, [initialTrackId]);
 
@@ -130,12 +139,15 @@ export default function Site({ initialTrackId }: { initialTrackId?: string } = {
     document.documentElement.dataset.intro = "skip";
     const site = useSiteStore.getState();
     site.setIntroOpen(false);
-    site.openWindow("beats");
+    site.openWindow(first.current);
   }, []);
 
   // the intro's last shot goes into the laptop's screen: the desktop is
-  // there, Beats open, by the time it opens up
-  const revealDesktop = useCallback(() => useSiteStore.getState().openWindow("beats"), []);
+  // there, Songs open (or Beats), by the time it opens up
+  const revealDesktop = useCallback(() => useSiteStore.getState().openWindow(first.current), []);
+
+  // the game takes the speakers: the song stops
+  useEffect(() => useSiteStore.subscribe((s, prev) => s.gameOpen && !prev.gameOpen && useSongsStore.getState().pause()), []);
 
   const open = (id: WindowId | "game") => {
     const site = useSiteStore.getState();
@@ -148,7 +160,7 @@ export default function Site({ initialTrackId }: { initialTrackId?: string } = {
       <AudioEngine />
       <div className="desktop absolute inset-0" inert={gameOpen || introOpen}>
         <Wallpaper />
-        <h1 className="sr-only">saeculo: instrumentals &amp; beats</h1>
+        <h1 className="sr-only">saeculo: songs, instrumentals &amp; beats</h1>
 
         <nav
           aria-label="Desktop"
@@ -168,6 +180,9 @@ export default function Site({ initialTrackId }: { initialTrackId?: string } = {
           ))}
         </nav>
 
+        <Window id="songs" width={760} height={900} icon={<SongsIcon size={16} />}>
+          <SongsWindow />
+        </Window>
         {/* tall enough for the whole tracklist on a big screen; the window keeps to the screen */}
         <Window id="beats" width={780} height={980} icon={<BeatsIcon size={16} />}>
           <BeatsWindow />
