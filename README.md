@@ -1,8 +1,13 @@
 # saeculo
 
 The site for saeculo's music: an old desktop drawn flat and clean
-(warm paper and hairlines, classic-Mac pinstripes on the title bars,
-Windows-style buttons and taskbar), with five things on it.
+(paper windows and hairlines, classic-Mac pinstripes on the title bars,
+Windows-style buttons and taskbar) on blue, with five things on it. The
+wallpaper is saeculo's photo of the cat in the snow (by night, the same
+photo gone blue: `public/wallpaper/`), on the right beside the windows,
+under a fine dot screen; night turns the whole desktop indigo. The two
+players, Songs and Beats, are deep indigo glass over their cover,
+blurred.
 
 - **Songs**: the released songs, from Apple Music, as 30-second previews.
 - **Beats**: the MP3s, as a folder wired to one player.
@@ -55,10 +60,9 @@ Music and to saeculo on Spotify. The beat albums (Skelly Pack, Sciamachy)
 are left out; their beats are in Beats. It's the window a visit opens on,
 unless the visit is for a beat (a beat page or share link), or the visitor
 was last in Beats (whichever of the two players was in front last is
-remembered). It has its own look, so the two players never get mixed up:
-the site's warm ink as dark glass over the playing song's cover, blurred
-right out (it fades to the next cover), cream text and buttons, and the
-dusk accent lightened as at night. Only one player plays at a time: a song
+remembered). It's glass like Beats: deep indigo over the playing song's cover,
+blurred right out (it fades to the next cover), cream text and buttons,
+and the dusk accent lightened as at night. Only one player plays at a time: a song
 pauses the beat and a beat pauses the song; the game pauses the song too.
 The taskbar's player shows whichever one is on. Space plays/pauses the
 song while Songs is in front.

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import GlassBackdrop from "@/components/site/GlassBackdrop";
 import { useSiteStore } from "@/components/site/siteStore";
 import {
   NextGlyph,
@@ -224,35 +225,11 @@ function List() {
   );
 }
 
-/** Behind it all: the playing song's cover, blurred right out (a new song fades in over the last). */
-function Backdrop() {
-  const song = useCurrentSong();
-  if (!song) return null;
-  return (
-    <div
-      className="sp-bg"
-      aria-hidden
-      data-testid="songs-backdrop"
-      data-cover={song.cover}
-    >
-      <Image
-        key={song.cover}
-        src={song.cover}
-        alt=""
-        fill
-        sizes="96px"
-        quality={60}
-        className="sp-bg-img"
-      />
-    </div>
-  );
-}
-
 export default function SongsWindow() {
   const song = useCurrentSong();
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <Backdrop />
+      {song && <GlassBackdrop cover={song.cover} testId="songs-backdrop" />}
       <div className="mp sp relative flex min-h-0 flex-1 flex-col overflow-y-auto">
         <div className="mp-hero flex shrink-0 flex-col items-center gap-4 px-4 pt-5 pb-4 sm:flex-row sm:items-stretch sm:gap-6 sm:p-5">
           <div className="mp-cover">

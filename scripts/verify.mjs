@@ -261,7 +261,9 @@ try {
     const { ctx, page } = await open();
     check("Beats opens by default", await page.getByTestId("window-beats").isVisible());
     check("tracklist lists the beats", (await page.locator("[data-testid^=track-]").count()) === 12);
-    check("one album cover for every beat", (await page.locator("[data-testid=window-beats] img").count()) === 1 && decodeURIComponent(await page.locator("[data-testid=window-beats] img").getAttribute("src")).includes("url=/covers/saeculo.jpg"));
+    check("one album cover for every beat", (await page.locator("[data-testid=window-beats] .mp-cover img").count()) === 1 && decodeURIComponent(await page.locator("[data-testid=window-beats] .mp-cover img").getAttribute("src")).includes("url=/covers/saeculo.jpg"));
+    check("Beats: the same glass as Songs, over the album cover", (await page.getByTestId("beats-backdrop").getAttribute("data-cover")) === "/covers/saeculo.jpg" && (await page.getByTestId("window-beats").evaluate((w) => getComputedStyle(w).backdropFilter.includes("blur"))));
+    check("wallpaper: the cat in the snow by day", (await page.evaluate(() => getComputedStyle(document.querySelector(".wallpaper"), "::before").backgroundImage)).includes("/wallpaper/day.jpg"));
     await page.getByTestId("deck-play").click();
     await page.waitForTimeout(1200);
     const a1 = await audio(page);
@@ -312,9 +314,9 @@ try {
       const play = css("[data-testid=deck-play]");
       return { winBg: win.backgroundColor, winBorder: win.borderTopWidth, winShadow: win.boxShadow, titleBg: title.backgroundImage, capShadow: cap.boxShadow, capRadius: parseFloat(cap.borderTopLeftRadius), mp: css(".mp").backgroundColor, playImg: play.backgroundImage, playShadow: play.boxShadow };
     });
-    check("theme: windows are flat paper with a hairline and a soft shadow", look.winBg === "rgb(251, 248, 242)" && look.winBorder === "1px" && !look.winShadow.includes("inset") && look.titleBg === "none", JSON.stringify(look).slice(0, 160));
+    check("theme: windows have a hairline and a soft shadow, no bevels", look.winBorder === "1px" && !look.winShadow.includes("inset") && look.titleBg === "none", JSON.stringify(look).slice(0, 160));
     check("theme: flat buttons (no bevels), rounded corners", look.capShadow === "none" && look.capRadius >= 4 && look.playImg === "none" && !look.playShadow.includes("inset"));
-    check("theme: the player is on the same paper, not night-blue glass", look.mp === "rgb(251, 248, 242)");
+    check("theme: the players are glass over their cover, not paper", look.mp === "rgba(0, 0, 0, 0)" && look.winBg.startsWith("rgba("));
     // the clock menu: still visuals is the one setting left
     await page.getByRole("button", { name: "Clock and settings" }).click();
     check("clock menu: no visualizer options, still visuals stays", (await page.getByRole("menu").getByRole("menuitem", { name: /led|wave/i }).count()) === 0 && (await page.getByRole("menuitemcheckbox", { name: "Still visuals" }).count()) === 1);
@@ -336,7 +338,7 @@ try {
     await page.getByRole("button", { name: "Shuffle" }).click();
     check("the tab shows what's playing", (await page.title()).startsWith("▶ "));
     // keyboard shortcuts, from the desktop
-    await page.locator("main").click({ position: { x: 700, y: 700 } });
+    await page.locator("main").click({ position: { x: 1250, y: 640 } });
     await page.keyboard.press("Space");
     await page.waitForTimeout(200);
     check("shortcut: Space pauses", (await audio(page)).paused);
@@ -360,7 +362,10 @@ try {
     await page.getByTestId("icon-socials").click();
     await page.waitForTimeout(400);
     check("music keeps playing with Beats closed", !(await audio(page)).paused);
-    check("compact player shows the track", (await page.getByTestId("mini-player").textContent()).includes("dull knife"));
+    // the taskbar catches up with the track a moment later
+    let shown = "";
+    for (let i = 0; i < 15 && !(shown = await page.getByTestId("mini-player").textContent()).includes("dull knife"); i++) await page.waitForTimeout(200);
+    check("compact player shows the track", shown.includes("dull knife"), shown);
     await page.getByTestId("mini-play").click();
     await page.waitForTimeout(200);
     check("compact player pauses", (await audio(page)).paused);
@@ -593,7 +598,7 @@ try {
       for (let i = 0; i < d.length; i += 4) if (d[i + 3] === 255 && want.every((v, k) => Math.abs(d[i + k] - v) <= 2)) return hex;
       return "";
     });
-    check("Beats: the unplayed waveform is drawn in --color-wave-rest", rest === "#a39a89", rest);
+    check("Beats: the unplayed waveform is drawn in --color-wave-rest", rest === "#9aa3bd", rest);
     const html = await (await page.request.get(BASE + "/")).text();
     check("first load: the page itself carries no waveform data", !html.includes('"peaks"') && !/\[0\.\d+,0\.\d+,0\.\d+,0\.\d+,0\.\d+,0\.\d+,0\.\d+,0\.\d+/.test(html));
     // the tracklist: how many rows are wholly in view without scrolling
@@ -1391,15 +1396,15 @@ try {
     const look = () =>
       page.evaluate(() => ({
         theme: document.documentElement.dataset.theme,
-        paper: getComputedStyle(document.querySelector(".mp")).backgroundColor,
+        paper: getComputedStyle(document.body).getPropertyValue("--color-cream").trim(),
         meta: document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
       }));
     let l = await look();
-    check("night: follows the system's dark mode at first", l.theme === "night" && l.paper === "rgb(30, 28, 25)" && l.meta === "#262320", JSON.stringify(l));
+    check("night: follows the system's dark mode at first", l.theme === "night" && l.paper === "#171b2d" && l.meta === "#1e2338", JSON.stringify(l));
     await page.getByRole("button", { name: "Clock and settings" }).click();
     await page.getByRole("menuitemcheckbox", { name: /Night/ }).click();
     l = await look();
-    check("night: the clock menu turns it off (day paper)", l.theme === "day" && l.paper === "rgb(251, 248, 242)");
+    check("night: the clock menu turns it off (day paper)", l.theme === "day" && l.paper === "#fbf8f2");
     await page.keyboard.press("Escape");
     await page.reload({ waitUntil: "networkidle" });
     check("night: the choice is remembered over the system's", (await page.evaluate(() => document.documentElement.dataset.theme)) === "day");
@@ -1407,7 +1412,7 @@ try {
     check("night: the taskbar switch shows light", (await sw.getAttribute("aria-checked")) === "false");
     await sw.click();
     l = await look();
-    check("night: the taskbar switch turns it on", l.theme === "night" && l.paper === "rgb(30, 28, 25)" && (await sw.getAttribute("aria-checked")) === "true");
+    check("night: the taskbar switch turns it on", l.theme === "night" && l.paper === "#171b2d" && (await sw.getAttribute("aria-checked")) === "true");
     await sw.click();
     check("night: and back off", (await page.evaluate(() => document.documentElement.dataset.theme)) === "day");
     await page.keyboard.press("n");
