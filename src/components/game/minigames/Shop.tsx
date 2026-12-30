@@ -28,7 +28,7 @@ function Swatches({ it }: { it: Item }) {
   return (
     <span className="flex w-[78px] shrink-0 gap-0.5" aria-hidden>
       {it.colors.slice(0, 4).map((c) => (
-        <span key={c[0] + c[1]} className="h-4 w-4 rounded-[2px] border border-[#2a2724]" style={{ background: c[0] }} />
+        <span key={c[0] + c[1]} className="h-4 w-4 rounded-[2px] border border-[#283047]" style={{ background: c[0] }} />
       ))}
     </span>
   );
@@ -41,7 +41,7 @@ export default function Shop({ kind, save, onBuy, onClose }: { kind: ShopKind; s
   const cash = Math.floor(save.cash);
   return (
     <Frame title={title} sub={sub} onClose={onClose} testid="shop" wide>
-      <p className="mb-2 text-[#b9b09e]">you’ve got ${cash}</p>
+      <p className="mb-2 text-[#aab3ca]">you’ve got ${cash}</p>
       <ul className="flex flex-col gap-1.5">
         {(kind === "thrift" || kind === "maison") &&
           clothes.map((it) => {
@@ -52,7 +52,7 @@ export default function Shop({ kind, save, onBuy, onClose }: { kind: ShopKind; s
               <li key={it.id} className="flex items-center gap-3" data-testid={`buy-${it.id}`}>
                 <Swatches it={it} />
                 <span className="min-w-0 flex-1 leading-tight">
-                  {it.name} <span className="text-[16px] text-[#8a8170]">{it.slot} · style {it.styleScore}{!known && ` · for people with ${fmtFans(need)} followers`}</span>
+                  {it.name} <span className="text-[16px] text-[#8c95b0]">{it.slot} · style {it.styleScore}{!known && ` · for people with ${fmtFans(need)} followers`}</span>
                 </span>
                 <button className={miniBtn} disabled={has || !known || cash < it.unlock.price} onClick={() => onBuy(it.id, it.unlock.price)} aria-label={has ? `${it.name}: yours` : `$${it.unlock.price}: buy the ${it.name}`}>
                   {has ? "yours" : `$${it.unlock.price}`}
@@ -67,7 +67,7 @@ export default function Shop({ kind, save, onBuy, onClose }: { kind: ShopKind; s
               <li key={w.id} className="flex items-center gap-3" data-testid={`buy-${w.id}`}>
                 <span className="min-w-0 flex-1 leading-tight">
                   {w.name}{" "}
-                  <span className="text-[16px] text-[#8a8170]">
+                  <span className="text-[16px] text-[#8c95b0]">
                     damage {w.dmg} · reach {w.reach}
                     {w.sweep ? " · hits everyone in reach" : ""}
                     {w.stun ? " · stuns" : ""}
@@ -86,7 +86,7 @@ export default function Shop({ kind, save, onBuy, onClose }: { kind: ShopKind; s
             return (
               <li key={u.id} className="flex items-center gap-3" data-testid={`buy-${u.id}`}>
                 <span className="min-w-0 flex-1 leading-tight">
-                  {u.name} <span className="text-[16px] text-[#8a8170]">{u.what}</span>
+                  {u.name} <span className="text-[16px] text-[#8c95b0]">{u.what}</span>
                 </span>
                 <button className={miniBtn} disabled={owned || cash < u.price} onClick={() => onBuy(u.id, u.price)} aria-label={owned ? `${u.name}: yours` : `$${u.price}: buy ${u.name}`}>
                   {owned ? "yours" : `$${u.price}`}
@@ -98,7 +98,7 @@ export default function Shop({ kind, save, onBuy, onClose }: { kind: ShopKind; s
           food.map((c) => (
             <li key={c.id} className="flex items-center gap-3">
               <span className="min-w-0 flex-1">
-                {c.name} <span className="text-[16px] text-[#8a8170]">+{c.heal} health · you have {save.items[c.id] ?? 0}</span>
+                {c.name} <span className="text-[16px] text-[#8c95b0]">+{c.heal} health · you have {save.items[c.id] ?? 0}</span>
               </span>
               <button className={miniBtn} disabled={cash < c.price} onClick={() => onBuy(c.id, c.price)} aria-label={`$${c.price}: buy ${c.name}`}>
                 ${c.price}
@@ -106,10 +106,10 @@ export default function Shop({ kind, save, onBuy, onClose }: { kind: ShopKind; s
             </li>
           ))}
       </ul>
-      {kind === "thrift" && <p className="mt-3 text-[16px] text-[#8a8170]">Bought clothes go in your wardrobe (the mirror, or M). Some things aren’t for sale: they’re earned.</p>}
-      {kind === "maison" && <p className="mt-3 text-[16px] text-[#8a8170]">The more it cost, the more people look. Not all of them nicely.</p>}
-      {kind === "smokey" && <p className="mt-3 text-[16px] text-[#8a8170]">Pick what you hold in the menu, under fight.</p>}
-      {kind === "upgrades" && <p className="mt-3 text-[16px] text-[#8a8170]">It turns up while you’re out. You’ll see it where it goes.</p>}
+      {kind === "thrift" && <p className="mt-3 text-[16px] text-[#8c95b0]">Bought clothes go in your wardrobe (the mirror, or M). Some things aren’t for sale: they’re earned.</p>}
+      {kind === "maison" && <p className="mt-3 text-[16px] text-[#8c95b0]">The more it cost, the more people look. Not all of them nicely.</p>}
+      {kind === "smokey" && <p className="mt-3 text-[16px] text-[#8c95b0]">Pick what you hold in the menu, under fight.</p>}
+      {kind === "upgrades" && <p className="mt-3 text-[16px] text-[#8c95b0]">It turns up while you’re out. You’ll see it where it goes.</p>}
     </Frame>
   );
 }

@@ -16,7 +16,7 @@ export default function Song({ project, slot, onSong, onMode }: { project: Proje
   const bars = (project.length / 16) * project.song.filter((s) => s >= 0).length;
   return (
     <div className="flex flex-col gap-2.5" data-testid="studio-song">
-      <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-[#b9b09e]">
+      <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-[#aab3ca]">
         <button className={chip} aria-pressed={project.mode === "song"} onClick={() => onMode(project.mode === "song" ? "pattern" : "song")}>
           {project.mode === "song" ? "playing the song" : "play the song"}
         </button>
@@ -32,14 +32,14 @@ export default function Song({ project, slot, onSong, onMode }: { project: Proje
           <button
             key={i}
             className={`flex h-12 flex-col items-center justify-center rounded-[3px] border font-lcd text-[22px] leading-none ${
-              p < 0 ? "border-dashed border-[#3a3733] text-[#5d574c]" : "border-[#4a4540] bg-[#24211e] text-[#e8e0cf]"
+              p < 0 ? "border-dashed border-[#343b55] text-[#66708f]" : "border-[#4a5373] bg-[#222840] text-[#e9edf6]"
             } ${slot === i ? "outline-2 outline-amber" : ""}`}
             onClick={() => cycle(i)}
             aria-label={`Slot ${i + 1}: ${p < 0 ? "empty" : `pattern ${PATTERN_NAMES[p]}`}`}
             data-now={slot === i}
           >
             {p < 0 ? "·" : PATTERN_NAMES[p]}
-            <span className="font-mono text-[9px] text-[#948b7a]">{i + 1}</span>
+            <span className="font-mono text-[9px] text-[#8c95b0]">{i + 1}</span>
           </button>
         ))}
       </div>

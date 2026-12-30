@@ -62,10 +62,10 @@ export default function Keys({
 }) {
   const whites = SEMIS.filter((n) => !BLACK.has(n % 12));
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[3px] border border-[#3a3733] bg-[#1a1917] px-2.5 py-2" data-testid="studio-keys">
-      <div className="flex min-w-[150px] flex-col gap-1 text-[12px] text-[#b9b09e]">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[3px] border border-[#343b55] bg-[#1b2034] px-2.5 py-2" data-testid="studio-keys">
+      <div className="flex min-w-[150px] flex-col gap-1 text-[12px] text-[#aab3ca]">
         <span>
-          play <span className="text-[#e8e0cf]">{target ?? "—"}</span>
+          play <span className="text-[#e9edf6]">{target ?? "—"}</span>
         </span>
         <div className="flex items-center gap-1">
           <button className={chip} onClick={() => onOctave(-1)} aria-label="Z − octave down" title="Octave down (Z)">
@@ -82,7 +82,7 @@ export default function Keys({
             data-testid="studio-rec"
             title="Record what you play into the pattern"
           >
-            <span className={`h-2 w-2 rounded-full ${rec ? "bg-[#e0553c]" : "bg-[#6d6558]"}`} />
+            <span className={`h-2 w-2 rounded-full ${rec ? "bg-[#e0553c]" : "bg-[#66708f]"}`} />
             rec
           </button>
         </div>
@@ -90,7 +90,7 @@ export default function Keys({
       <div className="relative h-[58px] min-w-0 flex-1 select-none touch-none" role="group" aria-label="Keyboard">
         <div className="absolute inset-0 flex">
           {whites.map((n) => (
-            <KeyButton key={n} n={n} base={base} down={down.includes(n)} dim={melodic && !inScale(base + n, keyRoot, scale)} onDown={onDown} onUp={onUp} className="h-full flex-1 border-r border-[#2a2724] bg-[#d9d0bd] text-[#3a352d] last:border-r-0 data-[down=true]:bg-amber" />
+            <KeyButton key={n} n={n} base={base} down={down.includes(n)} dim={melodic && !inScale(base + n, keyRoot, scale)} onDown={onDown} onUp={onUp} className="h-full flex-1 border-r border-[#283047] bg-[#dfe4ef] text-[#2a3048] last:border-r-0 data-[down=true]:bg-amber" />
           ))}
         </div>
         {SEMIS.filter((n) => BLACK.has(n % 12)).map((n) => {
@@ -104,7 +104,7 @@ export default function Keys({
               dim={melodic && !inScale(base + n, keyRoot, scale)}
               onDown={onDown}
               onUp={onUp}
-              className="absolute top-0 z-10 h-[60%] -translate-x-1/2 rounded-b-[2px] bg-[#1b1a18] text-[#b9b09e] data-[down=true]:bg-[#b07a2c]"
+              className="absolute top-0 z-10 h-[60%] -translate-x-1/2 rounded-b-[2px] bg-[#1b2034] text-[#aab3ca] data-[down=true]:bg-[#5a6fa8]"
               style={{ left: `${(left / whites.length) * 100}%`, width: `${(0.62 / whites.length) * 100}%` }}
             />
           );

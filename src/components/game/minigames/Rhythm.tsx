@@ -279,11 +279,11 @@ export default function Rhythm({ mode, volume, touch, onFinish, onClose, rival, 
       }
       g.globalAlpha = 1;
       // the crowd
-      g.fillStyle = "#1d1b19";
+      g.fillStyle = "#1e2338";
       g.fillRect(8, 8, W - 16, 6);
       g.fillStyle = r.hype > 0.66 ? "#7ddc3a" : r.hype > 0.33 ? "#ffd23a" : "#ff7a6a";
       g.fillRect(8, 8, (W - 16) * r.hype, 6);
-      g.fillStyle = "#e8e0cf";
+      g.fillStyle = "#e9edf6";
       g.textAlign = "left";
       g.fillText(r.combo > 2 ? `${r.combo} in a row` : "", 10, 32);
       if (now < r.start + r.loopLen) {
@@ -361,7 +361,7 @@ export default function Rhythm({ mode, volume, touch, onFinish, onClose, rival, 
                   ? `Your name's on the flyer${venue ? ` at ${venue}` : ""}. The ${beat.name}: one loop for them to scream, then the kick, the snare and the 808 are yours. Longer than a club set.`
                   : "Your set. One loop to get the feel, then the kick, the snare and the 808 are yours. Keep the floor."}
           </p>
-          <p className="text-[17px] text-[#b9b09e]">{touch ? "Tap the pads as the bars reach the line." : `D F J K (or ← ↓ ↑ →) as the bars reach the line.${mode === "battle" ? "" : " The hats keep time."}`}</p>
+          <p className="text-[17px] text-[#aab3ca]">{touch ? "Tap the pads as the bars reach the line." : `D F J K (or ← ↓ ↑ →) as the bars reach the line.${mode === "battle" ? "" : " The hats keep time."}`}</p>
           <button className={miniBtn} onClick={begin} data-autofocus data-testid="rhythm-start">
             Start
           </button>
@@ -395,7 +395,7 @@ export default function Rhythm({ mode, volume, touch, onFinish, onClose, rival, 
             <div className="flex w-full flex-col gap-2" data-testid="rhythm-result">
               <p className="text-[34px] text-amber">{result.score}%</p>
               <p>{verdict(result.score)}</p>
-              <p className="text-[17px] text-[#b9b09e]">
+              <p className="text-[17px] text-[#aab3ca]">
                 perfect {result.perfect} · good {result.good} · missed {result.missed} · best run {result.combo}
               </p>
               <div className="flex gap-2">

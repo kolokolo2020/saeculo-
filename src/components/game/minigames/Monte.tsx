@@ -87,7 +87,7 @@ export default function Monte({ cash, reduced, onSettle, onClose }: { cash: numb
                 data-testid={`monte-cup-${slots[cup]}`}
               >
                 <span className={`block h-12 w-16 rounded-t-[14px] border-2 border-[#5a1a1a] bg-[#b33a3a] transition-transform ${lifted ? "-translate-y-5" : ""} ${phase === "pick" ? "hover:border-amber" : ""}`} />
-                <span className={`mt-1 h-4 w-4 rounded-full ${lifted && cup === ball ? "bg-[#e8e0cf]" : "bg-transparent"}`} />
+                <span className={`mt-1 h-4 w-4 rounded-full ${lifted && cup === ball ? "bg-[#e9edf6]" : "bg-transparent"}`} />
               </button>
             );
           })}
@@ -96,7 +96,7 @@ export default function Monte({ cash, reduced, onSettle, onClose }: { cash: numb
           {line}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[#b9b09e]">bet</span>
+          <span className="text-[#aab3ca]">bet</span>
           {BETS.map((b) => (
             <button key={b} className={miniBtn} aria-pressed={bet === b} disabled={b > cash || phase === "shuffle" || phase === "peek"} onClick={() => setBet(b)}>
               ${b}
@@ -106,7 +106,7 @@ export default function Monte({ cash, reduced, onSettle, onClose }: { cash: numb
             {phase === "show" ? "Play" : "Again"}
           </button>
         </div>
-        <p className="text-[16px] text-[#8a8170]">you’ve got ${Math.floor(cash)} · bigger bets, faster hands · 1 2 3 pick a cup</p>
+        <p className="text-[16px] text-[#8c95b0]">you’ve got ${Math.floor(cash)} · bigger bets, faster hands · 1 2 3 pick a cup</p>
       </div>
     </Frame>
   );

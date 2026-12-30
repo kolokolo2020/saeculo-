@@ -61,10 +61,10 @@ export default function Hoops({ cash, reduced, onShot, onSettle, onClose }: { ca
   return (
     <Frame title="Hoops" sub={stake ? `for $${stake}` : "for nothing"} onClose={onClose} testid="hoops">
       <div className="flex flex-col gap-3">
-        <div className="relative h-8 w-full rounded-[2px] bg-[#1d1b19]" aria-hidden>
+        <div className="relative h-8 w-full rounded-[2px] bg-[#1e2338]" aria-hidden>
           <div className="absolute inset-y-0 rounded-[2px] bg-[#2f6b3a]" style={{ left: `${(spot - 0.075) * 100}%`, width: "15%" }} />
           <div className="absolute inset-y-0 bg-[#7ddc3a]" style={{ left: `${(spot - 0.03) * 100}%`, width: "6%" }} />
-          <div className="absolute -inset-y-1 w-1.5 bg-[#e8e0cf]" style={{ left: `calc(${pos * 100}% - 3px)` }} />
+          <div className="absolute -inset-y-1 w-1.5 bg-[#e9edf6]" style={{ left: `calc(${pos * 100}% - 3px)` }} />
         </div>
         <p aria-live="polite" data-testid="hoops-line">
           {line}

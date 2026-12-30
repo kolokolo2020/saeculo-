@@ -15,6 +15,7 @@ import Freestyle from "./minigames/Freestyle";
 import Pool from "./minigames/Pool";
 import Delivery from "./minigames/Delivery";
 import { newlyDone } from "./goals";
+import { advanceStory, CHAPTERS, nextStep, RENT, rewardText, stepOpen, type Chapter, type StoryStep } from "./story";
 import Menu, { type MenuTab } from "./Menu";
 import Crates, { type DigResult } from "./minigames/Crates";
 import Dice from "./minigames/Dice";
@@ -42,7 +43,7 @@ import { formatTime } from "@/lib/audio";
 import { blocked, inside, SCENES, START, tileAt, TILE, type Dir, type Door } from "./world";
 import { ambushOdds, BOOMBOX, BREATHER, carrying, CAT_PETS, HINT_AT, KEYMAP, PLACE_NAMES, ROUGH, SPEED, tapeLines, troubleHere, troublePace } from "./tuning";
 import { LINES, savedProjects, verdict } from "./lines";
-import { KnockedOut, Overlays, TopBar, TouchPad, type Choice, type Dialog } from "./hud";
+import { ChapterCard, KnockedOut, Overlays, QuestPill, TopBar, TouchPad, type Choice, type Dialog } from "./hud";
 
 // The game: a bedroom, the street outside, the corner store and a basement
 // studio. You start at the laptop the website lives on; closing it puts you
@@ -63,6 +64,9 @@ const PATROLLED: Place[] = ["street", "avenue", "park", "subway"];
 
 export default function Game({ onExit }: { onExit: () => void }) {
   const [phase, setPhase] = useState<Phase>("closing");
+  // opened from the desktop's Studio icon (or "sample this"): straight to the sampler, and back to the desk after
+  const [direct, setDirect] = useState(() => useSiteStore.getState().studioDirect);
+  const directRef = useRef(direct);
   const [save, setSaveState] = useState<SaveData>(loadSave);
   const [studioEngine, setStudioEngine] = useState<Engine | null>(null);
   // beats saved in the studio, shown as tapes on the shelf (old tapes move in first)
@@ -169,6 +173,8 @@ export default function Game({ onExit }: { onExit: () => void }) {
   const call = useRef<{ engine: Engine; until: number } | null>(null);
   // the latest UI state, for the loop and key handlers
   const ui = useRef({ dialog, studio, help, phase, menu, mini, ko, phone });
+  // a chapter's card, while it's up (it doesn't stop anything)
+  const [card, setCard] = useState<number | null>(null);
   const view = useRef({ scale, below });
   useLayoutEffect(() => {
     view.current = { scale, below };
@@ -195,6 +201,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
       }, 0);
     }
   }, []);
+  const storyNewsRef = useRef<(steps: StoryStep[], finished: Chapter[]) => void>(() => {});
   const updateSave = useCallback((fn: (s: SaveData) => SaveData) => {
     let next = fn(saveRef.current);
     // goals reached by this change pay out once
@@ -223,6 +230,13 @@ export default function Game({ onExit }: { onExit: () => void }) {
         setToast(msg);
         window.setTimeout(() => setToast((t) => (t === msg ? null : t)), 5000);
       }, reached.length ? 5200 : 0);
+    }
+    // the story: steps that came true, a chapter finished
+    const adv = advanceStory(next, { tapes: shelfRef.current });
+    if (adv.news.steps.length || adv.news.finished.length) {
+      next = adv.next;
+      const { steps, finished } = adv.news;
+      window.setTimeout(() => storyNewsRef.current(steps, finished), reached.length || earned.length ? 5400 : 0);
     }
     saveRef.current = next;
     noteSaved(writeSave(next));
@@ -497,7 +511,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
     const v = saveRef.current;
     const { crowd, cash, gain } = showPay(id, v.fans, score, v.manager === "hired");
     const kept = earnMusic(cash);
-    updateSave((x) => ({ ...x, show: null, stats: { ...x.stats, shows: x.stats.shows + 1 }, cd: { ...x.cd, show: now() + 5 * 60_000 } }));
+    updateSave((x) => ({ ...x, show: null, seen: x.seen.includes(`show-${id}`) ? x.seen : [...x.seen, `show-${id}`], stats: { ...x.stats, shows: x.stats.shows + 1 }, cd: { ...x.cd, show: now() + 5 * 60_000 } }));
     addFans(gain, { kind: "show", text: `${crowd === VENUES[id].cap ? "sold out" : `${crowd} people`} at ${VENUES[id].name}: ${score}%` });
     addRep(Math.round(score / 10));
     if (score >= 50) sfx.cheer();
@@ -582,6 +596,60 @@ export default function Game({ onExit }: { onExit: () => void }) {
     window.setTimeout(() => setToast((t) => (t === msg ? null : t)), ms);
   };
 
+  // ------------------------------------------------------------ the story
+
+  /** Steps ticked off, chapters finished: a note, Ray's message, and the next chapter's card. */
+  const storyNews = (steps: StoryStep[], finished: Chapter[]) => {
+    for (const ch of finished) {
+      message({ id: `ray-${ch.id}`, from: "unc.ray", kind: "news", text: ch.outro, read: false }, false);
+    }
+    if (finished.length) {
+      const ch = finished[finished.length - 1];
+      sfx.unlock();
+      showToast(`Chapter done: ${ch.title}${rewardText(ch.reward) ? ` (+${rewardText(ch.reward)})` : ""}. Ray messaged you (P).`, 6000);
+    } else if (steps.length) {
+      sfx.select();
+      showToast(`✓ ${steps.map((x) => x.text).join(" · ")}`, 3600);
+    }
+  };
+  useLayoutEffect(() => {
+    storyNewsRef.current = storyNews;
+  });
+
+  /** The rent for the studio, from the journal. */
+  const payRent = () => {
+    if (!stepOpen(saveRef.current, "rent")) return;
+    if (!spend(RENT)) return showToast(`The rent's $${RENT}. You've got $${Math.floor(saveRef.current.cash)}.`, 3200);
+    setMenu(null);
+    markSeen("story-rent");
+    say(["You fold the cash into an envelope and push it under Mrs. Okafor's door.", "A minute later a note comes back under yours: “Paid. The studio is yours. O.”"]);
+    root.current?.focus();
+  };
+
+  // the story catches up with the save once on the way in (tapes made in the
+  // studio from the desktop, an older save from before the story)
+  useEffect(() => {
+    updateSave((v) => v);
+  }, [updateSave]);
+
+  // a chapter's card: once per chapter, when nothing else is going on (it doesn't stop the game)
+  useEffect(() => {
+    const story = save.story;
+    if (card !== null || phase !== "play" || direct || studio || menu || mini || ko || phone || help || !save.profile?.name) return;
+    if (story.ch >= CHAPTERS.length || story.told >= story.ch) return;
+    const t = window.setTimeout(() => {
+      setCard(story.ch);
+      updateSave((v) => ({ ...v, story: { ...v.story, told: story.ch } }));
+    }, 900);
+    return () => window.clearTimeout(t);
+  }, [save.story, save.profile?.name, card, phase, direct, studio, menu, mini, ko, phone, help, updateSave]);
+  useEffect(() => {
+    if (card === null) return;
+    const t = window.setTimeout(() => setCard(null), 16000);
+    return () => window.clearTimeout(t);
+  }, [card]);
+
+
   const find = (id: string) => {
     if (saveRef.current.found.includes(id)) return false;
     updateSave((s) => ({ ...s, found: [...s.found, id], unseen: [...s.unseen, id] }));
@@ -657,8 +725,8 @@ export default function Game({ onExit }: { onExit: () => void }) {
     const arrive = () => {
       setPhase("play");
       root.current?.focus();
-      // the first time: the mirror before anything else
-      if (!saveRef.current.profile) {
+      // the first time: the mirror before anything else (not on the way to the studio: that waits till you walk out)
+      if (!saveRef.current.profile && !directRef.current) {
         updateSave((v) => ({ ...v, profile: { ...randomProfile(), name: "" } }));
         setMenu({ tab: "you", creator: true });
       }
@@ -1564,7 +1632,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
   // arriving from "sample this": skip the room, straight to the sampler with the cut
   useEffect(() => {
     useSiteStore.setState({ sample: null });
-    if (!sampled) return;
+    if (!sampled && !directRef.current) return;
     const t = window.setTimeout(goToStudio, 0);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1862,6 +1930,29 @@ export default function Game({ onExit }: { onExit: () => void }) {
           } else if (!found.includes("phone")) {
             find("phone");
             say(["You pick up. Nobody speaks.", "Just a chord, held down the line. You keep it."]);
+          } else if (stepOpen(saveRef.current, "ray")) {
+            // the story: calling Ray, the beat played down the line to him
+            const mine = latestTape();
+            if (mine) {
+              const line = clone(mine);
+              line.mode = "pattern";
+              line.master = { ...line.master, cutoff: 0.33, drive: 0.7, vol: 0.5, reverb: 0.1 };
+              const e = new Engine(line);
+              void e.start();
+              call.current = { engine: e, until: s.t + ((60 / line.tempo) * line.length) / 4 * 2 + 0.3 };
+            }
+            say(
+              [
+                "You drop a coin in and dial the number on Ray's note.",
+                "“…yeah?”",
+                "“It's me. I made something. I played it for somebody.”",
+                "“Well, play it for me.”",
+                "You hold your phone up to the receiver and let the beat run. A long quiet on the line.",
+                "Then Ray, laughing low. “That's my sampler talking.”",
+              ],
+              undefined,
+            );
+            markSeen("story-ray");
           } else say(["Dial tone. Nobody's calling back."]);
           break;
         case "car":
@@ -1969,7 +2060,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
       case "bench":
         return s.sitting ? null : "sit down";
       case "phone":
-        return saveRef.current.found.includes("phone") ? "the payphone" : "answer the phone";
+        return !saveRef.current.found.includes("phone") ? "answer the phone" : stepOpen(saveRef.current, "ray") ? "call Ray" : "the payphone";
       case "car":
         return "look at the car";
       case "fridge":
@@ -2084,7 +2175,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
       }
       if (e.code === "KeyM" && !u.dialog && !fighting && !e.repeat) {
         e.preventDefault();
-        setMenu({ tab: "you", creator: false });
+        setMenu({ tab: "story", creator: false });
         return;
       }
       if (e.code === "KeyP" && !u.dialog && !fighting && !e.repeat) {
@@ -2719,17 +2810,36 @@ export default function Game({ onExit }: { onExit: () => void }) {
 
   const closeStudio = () => {
     if (!ui.current.studio) return;
+    // came from the desktop: back to the desktop
+    if (directRef.current) {
+      leave();
+      return;
+    }
     engine.current?.stop();
     duck(false);
     setStudio(false);
     const saved = savedProjects();
     shelfRef.current = saved;
     setShelf(saved);
+    // a tape on the shelf can move the story along
+    updateSave((v) => v);
     root.current?.focus();
   };
   useLayoutEffect(() => {
     closeStudioRef.current = closeStudio;
   });
+
+  /** From the desktop's studio out into the game: the basement, and the mirror if you've never been. */
+  const walkOut = () => {
+    directRef.current = false;
+    setDirect(false);
+    useSiteStore.setState({ studioDirect: false });
+    closeStudio();
+    if (!saveRef.current.profile) {
+      updateSave((v) => ({ ...v, profile: { ...randomProfile(), name: "" } }));
+      setMenu({ tab: "you", creator: true });
+    }
+  };
 
   return (
     <div
@@ -2738,7 +2848,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
       role="application"
       aria-label="Game: the neighbourhood"
       aria-roledescription="game"
-      className={`fixed inset-0 z-[2000] flex flex-col text-[#e8e0cf] outline-none select-none ${phase === "closing" || revealing ? "bg-transparent" : "bg-[#050507]"}`}
+      className={`game-ui fixed inset-0 z-[2000] flex flex-col text-[#e9edf6] outline-none select-none ${phase === "closing" || revealing ? "bg-transparent" : "bg-[#050507]"}`}
       data-testid="game"
       data-place={place}
       onPointerDown={() => !touch && window.matchMedia("(pointer: coarse)").matches && setTouch(true)}
@@ -2756,11 +2866,35 @@ export default function Game({ onExit }: { onExit: () => void }) {
         found={foundCount}
         studio={studio}
         fighting={fighting}
-        onMenu={() => !fighting && setMenu({ tab: "you", creator: false })}
+        onMenu={() => !fighting && setMenu({ tab: "story", creator: false })}
         onPhone={() => !fighting && setPhone("page")}
         onStudio={goToStudio}
         onExit={leave}
       />
+      {(() => {
+        // the story: a new chapter's card, else what to do next
+        const ch = CHAPTERS[save.story.ch];
+        if (phase !== "play" || studio || menu || mini || phone || ko || !ch) return null;
+        if (card !== null && CHAPTERS[card])
+          return (
+            <ChapterCard
+              n={card + 1}
+              title={CHAPTERS[card].title}
+              intro={CHAPTERS[card].intro}
+              onOpen={() => {
+                setCard(null);
+                setMenu({ tab: "story", creator: false });
+              }}
+              onClose={() => {
+                setCard(null);
+                root.current?.focus();
+              }}
+            />
+          );
+        const step = nextStep(save);
+        if (!step || fighting) return null;
+        return <QuestPill chapter={save.story.ch + 1} title={ch.title} text={step.text} progress={step.progress?.(save, { tapes: shelf }) ?? null} onOpen={() => setMenu({ tab: "story", creator: false })} />;
+      })()}
 
       <div className="relative flex min-h-0 flex-1 flex-col items-center justify-start overflow-hidden sm:justify-center">
         <canvas
@@ -2816,6 +2950,7 @@ export default function Game({ onExit }: { onExit: () => void }) {
               setSfxVolume(set.sfx);
               updateSave((v) => ({ ...v, settings: set }));
             }}
+            onRent={payRent}
             onReset={() => {
               const fresh = resetSave();
               saveRef.current = fresh;
@@ -2994,7 +3129,17 @@ export default function Game({ onExit }: { onExit: () => void }) {
         {ko > 0 && <KnockedOut stage={ko} onWake={wake} />}
 
         {studio && studioEngine && (
-          <Studio engine={studioEngine} load={sampled} onLoaded={() => setSampled(null)} found={save.found} fresh={save.unseen} onSeen={() => updateSave((s) => ({ ...s, unseen: [] }))} onClose={closeStudio} />
+          <Studio
+            engine={studioEngine}
+            load={sampled}
+            onLoaded={() => setSampled(null)}
+            found={save.found}
+            fresh={save.unseen}
+            onSeen={() => updateSave((s) => ({ ...s, unseen: [] }))}
+            onClose={closeStudio}
+            exitLabel={direct ? "desk" : "room"}
+            onRoom={direct ? walkOut : undefined}
+          />
         )}
       </div>
       </div>

@@ -2,14 +2,20 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CloseGlyph, PlayGlyph, StopGlyph } from "@/components/site/Icons";
+import { TRACKS } from "@/data/tracks";
+import { formatTime } from "@/lib/audio";
+import Assist from "./Assist";
+import { applyPart, humanize, type AssistOpts, type Part } from "./assist";
 import Browser from "./Browser";
 import { render, type Engine } from "./engine";
 import Keys, { KEY_CODES } from "./Keys";
 import Mixer from "./Mixer";
+import Pads, { PAD_KEYS } from "./Pads";
 import PianoRoll from "./PianoRoll";
 import { PRESETS } from "./presets";
 import { clone, emptyPattern, emptyProject, isMelodic, loadStore, makeChannel, MAX_CHANNELS, PATTERN_NAMES, PROJECT_SLOTS, saveStore, stepsOf, type Channel, type Master, type Note, type Project, type Store } from "./project";
 import Rack from "./Rack";
+import { sampleProject } from "./sample";
 import { KEY_NAMES, SCALES } from "./scales";
 import Song from "./Song";
 import { chip } from "./ui";
@@ -20,7 +26,25 @@ import { encodeWav } from "./wav";
 // the channel rack, and a bottom panel with the piano roll, the mixer and
 // the song. Everything edits one project, which autosaves in the browser.
 
-type Tab = "roll" | "mixer" | "song";
+type Tab = "assist" | "pads" | "roll" | "mixer" | "song";
+/** On a phone, one thing at a time. */
+type View = "assist" | "pads" | "rack" | "notes" | "mixer" | "song" | "sounds";
+const VIEWS: [View, string][] = [
+  ["assist", "helper"],
+  ["pads", "pads"],
+  ["rack", "steps"],
+  ["notes", "notes"],
+  ["mixer", "mix"],
+  ["song", "song"],
+  ["sounds", "sounds"],
+];
+const TABS: [Tab, string][] = [
+  ["assist", "helper"],
+  ["pads", "pads"],
+  ["roll", "piano roll"],
+  ["mixer", "mixer"],
+  ["song", "song"],
+];
 
 // First visit: four small things, one line, each crossed off as you do it.
 // Not a tutorial: it never blocks anything and it goes away for good.
@@ -49,6 +73,8 @@ export default function Studio({
   fresh,
   onSeen,
   onClose,
+  exitLabel = "room",
+  onRoom,
 }: {
   engine: Engine;
   /** A project to open on arrival (from "sample this"), undoable. */
@@ -58,6 +84,10 @@ export default function Studio({
   fresh: string[];
   onSeen: () => void;
   onClose: () => void;
+  /** What the close button goes back to: the room, or the desk (opened from the desktop). */
+  exitLabel?: "room" | "desk";
+  /** Opened from the desktop: walk out into the game instead. */
+  onRoom?: () => void;
 }) {
   const [project, setProject] = useState<Project>(engine.project);
   const [pattern, setPatternState] = useState(engine.pattern);
@@ -68,7 +98,10 @@ export default function Studio({
   // start on something with notes, so the keyboard plays a tune rather than a kick
   const [selected, setSelected] = useState<string | null>((engine.project.channels.find(isMelodic) ?? engine.project.channels[0])?.id ?? null);
   const [rollCh, setRollCh] = useState<string | null>(engine.project.channels.find(isMelodic)?.id ?? null);
-  const [tab, setTab] = useState<Tab>("roll");
+  const [tab, setTab] = useState<Tab>("assist");
+  const [view, setView] = useState<View>("assist");
+  const [narrow, setNarrow] = useState(() => window.matchMedia("(max-width: 767px)").matches);
+  const [lit, setLit] = useState<string[]>([]);
   const [sounds, setSounds] = useState(false);
   const [store, setStore] = useState<Store>(loadStore);
   const [note, setNote] = useState("");
@@ -107,6 +140,13 @@ export default function Studio({
       // this visit only
     }
   };
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const on = () => setNarrow(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
 
   useEffect(() => engine.listen(() => {
     setPlaying(engine.playing);
@@ -388,6 +428,80 @@ export default function Studio({
     flash(on ? "Recording: what you play goes into the pattern. Ctrl+Z takes it back." : "Stopped recording.");
   };
 
+  // ------------------------------------------------------------ pads, the helper, sampling
+
+  const hitPad = (id: string, vel: number) => {
+    const c = project.channels.find((x) => x.id === id);
+    if (!c) return;
+    engine.noteOn(c.voice, 60 + c.pitch, c.id, vel)();
+    setLit((l) => [...l, id]);
+    window.setTimeout(() => setLit((l) => l.filter((x, i) => x !== id || i !== l.indexOf(id))), 140);
+    const at = rec && engine.playing ? engine.nearestStep() : null;
+    if (at)
+      edit((p) => {
+        const pat = p.patterns[at.pattern];
+        const s = stepsOf(pat, id, p.length);
+        s[at.step] = Math.max(s[at.step], vel >= 0.9 ? 1 : 0.6);
+        pat.steps[id] = s;
+      }, "rec");
+  };
+  // the pads hold on to this across a held repeat, so it always edits the latest project
+  const hitRef = useRef(hitPad);
+  useLayoutEffect(() => {
+    hitRef.current = hitPad;
+  });
+  const hit = useCallback((id: string, vel: number) => hitRef.current(id, vel), []);
+
+  const chop = (trackId: string) => {
+    const t = TRACKS.find((x) => x.id === trackId);
+    if (!t) return;
+    let added = 0;
+    edit((p) => {
+      for (let i = 1; i <= 8; i++) {
+        const v = `chop:${trackId}:${i}`;
+        if (p.channels.some((c) => c.voice === v)) continue;
+        if (p.channels.length >= MAX_CHANNELS) break;
+        p.channels.push(makeChannel(v, { vol: 0.85, rev: 0.05 }));
+        added++;
+      }
+    });
+    flash(added ? `${added} chops of ${t.title} on the pads. Hit them, or turn on rec and play them in.` : project.channels.length >= MAX_CHANNELS ? `The rack's full (${MAX_CHANNELS} channels). Remove something first.` : `${t.title}'s chops are already on the pads.`, 4200);
+  };
+
+  const flip = (trackId: string, at: number) => {
+    const t = TRACKS.find((x) => x.id === trackId);
+    const p = t && sampleProject(t.id, at, t.key);
+    if (!p || !t) return flash("Couldn't cut that one.");
+    loadProject(p, `Cut two bars of ${t.title} from ${formatTime(at)}. Undo brings back what you had.`, 6000);
+    void engine.start();
+  };
+
+  const write = (part: Part | "all", o: AssistOpts, seed: number) => {
+    let msg = "";
+    edit((p) => {
+      msg = applyPart(p, pattern, part, o, seed);
+    });
+    flash(msg || "Nothing written.", 4800);
+    if (!engine.playing) void engine.start();
+  };
+
+  const beat = (o: AssistOpts, seed: number) => {
+    let msg = "";
+    edit((p) => {
+      Object.assign(p, { tempo: o.mood.tempo, swing: o.mood.swing, scale: o.mood.scale, length: 32, mode: "pattern" });
+      p.patterns[pattern] = emptyPattern();
+      msg = applyPart(p, pattern, "all", o, seed);
+    });
+    flash(`${o.mood.name}, ${o.mood.tempo} bpm. ${msg} Again for another; undo to go back.`, 6000);
+    if (!engine.playing) void engine.start();
+  };
+
+  const humanizeSelected = () => {
+    if (!selected) return;
+    edit((p) => humanize(p, pattern, selected, Date.now()));
+    flash("Loosened up: the hits and notes aren't all the same now.");
+  };
+
   // ------------------------------------------------------------ keys
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -407,6 +521,10 @@ export default function Studio({
       if (e.code === "KeyZ" || e.code === "KeyX") {
         e.preventDefault();
         if (!e.repeat) setOctave((o) => Math.max(-2, Math.min(2, o + (e.code === "KeyZ" ? -1 : 1))));
+      } else if (PAD_KEYS.includes(e.code)) {
+        e.preventDefault();
+        const pad = project.channels.filter((c) => !isMelodic(c))[PAD_KEYS.indexOf(e.code)];
+        if (pad && !e.repeat) hitPad(pad.id, e.shiftKey ? 0.6 : 1);
       } else if (e.code in KEY_CODES) {
         e.preventDefault();
         if (!e.repeat) noteDown(KEY_CODES[e.code], e.timeStamp);
@@ -433,11 +551,88 @@ export default function Studio({
   const now = playing && (project.mode === "song" ? pos.pattern === pattern : true) ? pos.step : -1;
   const shownPattern = pattern;
 
+  const field = "rounded-[6px] border border-[#343b55] bg-[#1e2338] px-1 py-1 text-[12.5px] text-[#e9edf6]";
+
+  const browser = (
+    <Browser
+      found={found}
+      fresh={freshOnOpen}
+      canAdd={project.channels.length < MAX_CHANNELS}
+      canSwap={!!selected}
+      onPreview={(v) => void engine.preview(v.id, { midi: v.kind === "melodic" ? (v.cat === "808 & bass" ? 36 : 60) : 60, dur: 0.6 })}
+      onAdd={addChannel}
+      onSwap={swapVoice}
+    />
+  );
+
+  const rack = (
+    <Rack
+      project={project}
+      pattern={shownPattern}
+      selected={selected}
+      now={now}
+      onSelect={setSelected}
+      onStep={onStep}
+      onChannel={onChannel}
+      onRemove={removeChannel}
+      onMove={moveChannel}
+      onOpenRoll={(id) => {
+        setSelected(id);
+        setRollCh(id);
+        setTab("roll");
+        setView("notes");
+      }}
+    />
+  );
+
+  const keys = (
+    <Keys
+      base={liveBase}
+      target={liveCh ? (voiceById(liveCh.voice)?.name ?? null) : null}
+      down={held}
+      rec={rec}
+      keyRoot={project.key}
+      scale={project.scale}
+      melodic={liveMelodic}
+      onDown={noteDown}
+      onUp={noteUp}
+      onOctave={(d) => setOctave((o) => Math.max(-2, Math.min(2, o + d)))}
+      onRec={toggleRec}
+    />
+  );
+
+  const panel = (t: Tab) =>
+    t === "assist" ? (
+      <Assist project={project} pattern={shownPattern} onWrite={write} onBeat={beat} selectedName={liveCh ? (voiceById(liveCh.voice)?.name ?? null) : null} onHumanize={humanizeSelected} />
+    ) : t === "pads" ? (
+      <Pads project={project} tempo={project.tempo} playing={playing} rec={rec} onHit={hit} onRec={toggleRec} onChop={chop} onFlip={flip} lit={lit} />
+    ) : t === "roll" ? (
+      <PianoRoll
+        project={project}
+        pattern={shownPattern}
+        channelId={rollCh}
+        now={now}
+        onPick={(id) => {
+          setRollCh(id);
+          setSelected(id);
+        }}
+        onNotes={onNotes}
+        onAudition={(midi, dur) => {
+          const c = project.channels.find((x) => x.id === rollCh);
+          if (c && !engine.playing) void engine.preview(c.voice, { midi: midi + c.pitch, dur, channel: c.id });
+        }}
+      />
+    ) : t === "mixer" ? (
+      <Mixer project={project} onChannel={onChannel} onMaster={onMaster} />
+    ) : (
+      <Song project={project} slot={playing && project.mode === "song" ? pos.slot : -1} onSong={(song) => edit((p) => void (p.song = song))} onMode={(mode) => edit((p) => void (p.mode = mode))} />
+    );
+
   return (
-    <div ref={root} tabIndex={-1} role="dialog" aria-label="Studio" onKeyDown={onKeyDown} className="deck game-fade absolute inset-0 z-30 flex flex-col overflow-hidden outline-none" data-testid="studio">
+    <div ref={root} tabIndex={-1} role="dialog" aria-label="Studio" onKeyDown={onKeyDown} className="deck game-fade absolute inset-0 z-30 flex flex-col overflow-hidden outline-none" data-testid="studio" data-narrow={narrow}>
       {/* transport */}
-      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-[#2a2724] px-3 py-2">
-        <h2 className="font-lcd text-[26px] leading-none text-[#e8e0cf]">studio</h2>
+      <div className="deck-bar relative z-30 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
+        <h2 className="font-lcd text-[26px] leading-none text-[#e9edf6] max-md:hidden">studio</h2>
         <button
           className="deck-btn deck-btn-main w-[86px]"
           onClick={() => (engine.playing ? engine.stop() : void engine.start())}
@@ -453,7 +648,7 @@ export default function Studio({
           {PATTERN_NAMES.map((n, i) => (
             <button
               key={n}
-              className={`h-8 w-8 rounded-[3px] border font-lcd text-[19px] ${pattern === i ? "border-amber bg-[#2d2618] text-amber" : "border-[#3a3733] text-[#cfc6b3]"} ${playing && pos.pattern === i ? "shadow-[inset_0_-3px_0_#f2b45a]" : ""}`}
+              className={`h-8 w-8 rounded-[6px] border font-lcd text-[19px] ${pattern === i ? "border-amber bg-[#26304d] text-amber" : "border-[#343b55] text-[#c9d0e0]"} ${playing && pos.pattern === i ? "shadow-[inset_0_-3px_0_var(--color-amber)]" : ""}`}
               onClick={() => setPattern(i)}
               aria-pressed={pattern === i}
               aria-label={`Edit pattern ${n}`}
@@ -462,7 +657,7 @@ export default function Studio({
             </button>
           ))}
           <select
-            className="ml-1 rounded-[3px] border border-[#3a3733] bg-[#1d1b19] px-1 py-1 text-[12px] text-[#e8e0cf]"
+            className={`ml-1 ${field} text-[12px] max-md:hidden`}
             value=""
             aria-label="Copy or clear this pattern"
             onChange={(e) => {
@@ -477,76 +672,78 @@ export default function Studio({
             <option value="clear">clear {PATTERN_NAMES[pattern]}</option>
           </select>
         </div>
-        <button className={chip} aria-pressed={project.mode === "song"} onClick={() => edit((p) => void (p.mode = p.mode === "song" ? "pattern" : "song"))} data-testid="studio-mode">
-          {project.mode === "song" ? "song" : "loop pattern"}
-        </button>
-        <div className="flex items-center gap-1 text-[12px] text-[#b9b09e]">
-          <button className={chip} onClick={() => edit((p) => void (p.tempo = Math.max(60, p.tempo - 1)), "tempo")} aria-label="Slower">
-            −
+        <div className="flex items-center gap-x-3 gap-y-2 max-md:order-last max-md:-mx-3 max-md:w-[calc(100%+1.5rem)] max-md:overflow-x-auto max-md:px-3 max-md:pb-1 md:flex-wrap">
+          <button className={`${chip} shrink-0`} aria-pressed={project.mode === "song"} onClick={() => edit((p) => void (p.mode = p.mode === "song" ? "pattern" : "song"))} data-testid="studio-mode">
+            {project.mode === "song" ? "song" : "loop pattern"}
           </button>
-          <label className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1 text-[12px] text-[#aab3ca]">
+            <button className={chip} onClick={() => edit((p) => void (p.tempo = Math.max(60, p.tempo - 1)), "tempo")} aria-label="Slower">
+              −
+            </button>
+            <label className="flex items-center gap-1">
+              <input
+                type="number"
+                min={60}
+                max={180}
+                value={project.tempo}
+                onChange={(e) => {
+                  const v = Math.round(Number(e.target.value));
+                  if (v >= 60 && v <= 180) edit((p) => void (p.tempo = v), "tempo");
+                }}
+                className="w-14 rounded-[6px] border border-[#343b55] bg-[#12152a] px-1 py-1 text-center font-lcd text-[18px] text-amber"
+                aria-label="Tempo"
+              />
+              bpm
+            </label>
+            <button className={chip} onClick={() => edit((p) => void (p.tempo = Math.min(180, p.tempo + 1)), "tempo")} aria-label="Faster">
+              +
+            </button>
+          </div>
+          <label className="flex shrink-0 items-center gap-1 text-[12px] text-[#aab3ca]">
+            swing
             <input
-              type="number"
-              min={60}
-              max={180}
-              value={project.tempo}
-              onChange={(e) => {
-                const v = Math.round(Number(e.target.value));
-                if (v >= 60 && v <= 180) edit((p) => void (p.tempo = v), "tempo");
-              }}
-              className="w-14 rounded-[3px] border border-[#3a3733] bg-[#11100f] px-1 py-1 text-center font-lcd text-[18px] text-amber"
-              aria-label="Tempo"
+              type="range"
+              className="deck-range w-16"
+              min={0}
+              max={0.45}
+              step={0.05}
+              value={project.swing}
+              onChange={(e) => edit((p) => void (p.swing = Number(e.target.value)), "swing")}
+              style={{ ["--fill" as string]: `${(project.swing / 0.45) * 100}%` }}
             />
-            bpm
           </label>
-          <button className={chip} onClick={() => edit((p) => void (p.tempo = Math.min(180, p.tempo + 1)), "tempo")} aria-label="Faster">
-            +
+          <select className={`${field} shrink-0`} value={project.key} onChange={(e) => edit((p) => void (p.key = Number(e.target.value)))} aria-label="Key">
+            {KEY_NAMES.map((k, i) => (
+              <option key={k} value={i}>
+                {k}
+              </option>
+            ))}
+          </select>
+          <select className={`${field} shrink-0`} value={project.scale} onChange={(e) => edit((p) => void (p.scale = e.target.value))} aria-label="Scale">
+            {Object.entries(SCALES).map(([id, s]) => (
+              <option key={id} value={id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+          <button className={`${chip} shrink-0`} onClick={() => edit((p) => void (p.length = p.length === 16 ? 32 : 16))} aria-label={`${project.length / 16} bar${project.length === 32 ? "s" : ""}: pattern length, ${project.length} steps`}>
+            {project.length / 16} bar{project.length === 32 ? "s" : ""}
           </button>
-        </div>
-        <label className="flex items-center gap-1 text-[12px] text-[#b9b09e]">
-          swing
-          <input
-            type="range"
-            className="deck-range w-16"
-            min={0}
-            max={0.45}
-            step={0.05}
-            value={project.swing}
-            onChange={(e) => edit((p) => void (p.swing = Number(e.target.value)), "swing")}
-            style={{ ["--fill" as string]: `${(project.swing / 0.45) * 100}%` }}
-          />
-        </label>
-        <select className="rounded-[3px] border border-[#3a3733] bg-[#1d1b19] px-1 py-1 text-[12.5px] text-[#e8e0cf]" value={project.key} onChange={(e) => edit((p) => void (p.key = Number(e.target.value)))} aria-label="Key">
-          {KEY_NAMES.map((k, i) => (
-            <option key={k} value={i}>
-              {k}
-            </option>
-          ))}
-        </select>
-        <select className="rounded-[3px] border border-[#3a3733] bg-[#1d1b19] px-1 py-1 text-[12.5px] text-[#e8e0cf]" value={project.scale} onChange={(e) => edit((p) => void (p.scale = e.target.value))} aria-label="Scale">
-          {Object.entries(SCALES).map(([id, s]) => (
-            <option key={id} value={id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-        <button className={chip} onClick={() => edit((p) => void (p.length = p.length === 16 ? 32 : 16))} aria-label={`${project.length / 16} bar${project.length === 32 ? "s" : ""}: pattern length, ${project.length} steps`}>
-          {project.length / 16} bar{project.length === 32 ? "s" : ""}
-        </button>
-        <div className="h-2 w-16 overflow-hidden rounded-full bg-[#2a2724]" role="meter" aria-label="Output level" aria-valuemin={0} aria-valuemax={1} aria-valuenow={Math.round(level * 100) / 100}>
-          <div className="h-full bg-gradient-to-r from-[#8fb37a] via-amber to-[#d0694f]" style={{ width: `${Math.round(level * 100)}%` }} />
+          <div className="h-2 w-16 shrink-0 overflow-hidden rounded-full bg-[#283047]" role="meter" aria-label="Output level" aria-valuemin={0} aria-valuemax={1} aria-valuenow={Math.round(level * 100) / 100}>
+            <div className="h-full bg-gradient-to-r from-[#7fc4b8] via-amber to-[#b1a3e6]" style={{ width: `${Math.round(level * 100)}%` }} />
+          </div>
         </div>
         <button className={chip} onClick={undo} disabled={!canUndo} aria-label="Undo">
           undo
         </button>
         <details className="relative">
           <summary className={`${chip} cursor-default list-none`}>project ▾</summary>
-          <div className="absolute right-0 z-40 mt-1 flex w-72 flex-col gap-2 rounded-[3px] border border-[#3a3733] bg-[#171615] p-2.5 shadow-xl sm:left-0 sm:right-auto">
-            <label className="flex flex-col gap-1 text-[12px] text-[#b9b09e]">
+          <div className="deck-pop absolute right-0 z-40 mt-1 flex max-h-[calc(100dvh-140px)] w-72 flex-col gap-2 overflow-y-auto p-2.5">
+            <label className="flex flex-col gap-1 text-[12px] text-[#aab3ca]">
               name
-              <input className="rounded-[3px] border border-[#3a3733] bg-[#11100f] px-2 py-1 text-[13px] text-[#e8e0cf]" value={project.name} maxLength={40} onChange={(e) => edit((p) => void (p.name = e.target.value), "name")} />
+              <input className="rounded-[6px] border border-[#343b55] bg-[#12152a] px-2 py-1 text-[13px] text-[#e9edf6]" value={project.name} maxLength={40} onChange={(e) => edit((p) => void (p.name = e.target.value), "name")} />
             </label>
-            <p className="text-[12px] text-[#b9b09e]">start from</p>
+            <p className="text-[12px] text-[#aab3ca]">start from</p>
             <div className="flex flex-col gap-1">
               {PRESETS.map((pr) => (
                 <button key={pr.id} className={`${chip} text-left`} onClick={() => loadProject(pr.make(), `Loaded ${pr.name}.`)}>
@@ -557,14 +754,14 @@ export default function Studio({
                 empty project
               </button>
             </div>
-            <p className="text-[12px] text-[#b9b09e]">saved in this browser</p>
+            <p className="text-[12px] text-[#aab3ca]">saved in this browser (and on your shelf in the game)</p>
             <ul className="flex flex-col gap-1">
               {Array.from({ length: PROJECT_SLOTS }, (_, i) => {
                 const s = store.slots[i];
                 return (
                   <li key={i} className="flex items-center gap-1 text-[12px]">
-                    <span className="min-w-0 flex-1 truncate text-[#cfc6b3]">
-                      {i + 1}. {s ? `${s.name} · ${s.tempo}` : <span className="text-[#948b7a]">empty</span>}
+                    <span className="min-w-0 flex-1 truncate text-[#c9d0e0]">
+                      {i + 1}. {s ? `${s.name} · ${s.tempo}` : <span className="text-[#8c95b0]">empty</span>}
                     </span>
                     <button className={chip} onClick={() => saveSlot(i)}>
                       save
@@ -576,7 +773,7 @@ export default function Studio({
                 );
               })}
             </ul>
-            <p className="text-[12px] text-[#b9b09e]">bounce to WAV</p>
+            <p className="text-[12px] text-[#aab3ca]">bounce to WAV</p>
             <div className="flex gap-1">
               <button className={chip} disabled={busy} onClick={() => exportWav("pattern")}>
                 pattern {PATTERN_NAMES[pattern]}
@@ -587,9 +784,22 @@ export default function Studio({
             </div>
           </div>
         </details>
-        <button className="ml-auto flex items-center gap-1.5 rounded-[3px] border border-[#3a3733] px-2.5 py-1.5 text-[13px] text-[#cfc6b3] hover:text-white" onClick={onClose} aria-label="Back to the room Esc" title="Back to the room (Esc)">
-          <CloseGlyph size={11} /> room <span className="text-[#948b7a]">Esc</span>
-        </button>
+        <div className="ml-auto flex items-center gap-1.5">
+          {onRoom && (
+            <button className={`${chip} max-md:hidden`} onClick={onRoom} data-testid="studio-to-game" title="Walk out of the studio into the game">
+              into the game
+            </button>
+          )}
+          <button
+            className="flex items-center gap-1.5 rounded-[6px] border border-[#343b55] px-2.5 py-1.5 text-[13px] text-[#c9d0e0] hover:text-white"
+            onClick={onClose}
+            aria-label={`Back to the ${exitLabel} Esc`}
+            title={`Back to the ${exitLabel} (Esc)`}
+            data-testid="studio-close"
+          >
+            <CloseGlyph size={11} /> {exitLabel} <span className="text-[#8c95b0] max-md:hidden">Esc</span>
+          </button>
+        </div>
       </div>
 
       <div className="flex min-h-[1.6em] shrink-0 flex-wrap items-baseline gap-x-3 px-3 pt-1 text-[12.5px]">
@@ -597,117 +807,83 @@ export default function Studio({
           {note}
         </p>
         {!tips.hidden && (
-          <p className="flex flex-wrap items-baseline gap-x-2.5 text-[#b9b09e]" data-testid="studio-tips">
-            <span className="text-[#948b7a]">new here?</span>
+          <p className="flex flex-wrap items-baseline gap-x-2.5 text-[#aab3ca] max-md:hidden" data-testid="studio-tips">
+            <span className="text-[#8c95b0]">new here?</span>
             {TIPS.map(([id, text, touchText], i) => {
               const done = tips.done.includes(id);
               return (
-                <span key={id} data-done={done} className={done ? "text-[#6d6558] line-through" : ""}>
+                <span key={id} data-done={done} className={done ? "text-[#66708f] line-through" : ""}>
                   {i + 1}. {touch ? touchText : text}
                 </span>
               );
             })}
-            {tips.done.length >= TIPS.length && <span className="text-[#8fb37a]">that&apos;s it. the rest is yours.</span>}
-            <button className="text-[#948b7a] underline decoration-dotted underline-offset-2 hover:text-white" onClick={hideTips}>
+            {tips.done.length >= TIPS.length && <span className="text-[#7fc4b8]">that&apos;s it. the rest is yours.</span>}
+            <button className="text-[#8c95b0] underline decoration-dotted underline-offset-2 hover:text-white" onClick={hideTips}>
               hide
             </button>
           </p>
         )}
       </div>
 
-      {/* body */}
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3 lg:flex-row lg:overflow-hidden">
-        <button className={`${chip} self-start lg:hidden`} aria-expanded={sounds} onClick={() => setSounds(!sounds)}>
-          {sounds ? "hide sounds" : "sounds ▾"}
-        </button>
-        <aside className={`${sounds ? "flex" : "hidden"} max-h-[50vh] min-h-0 flex-col lg:flex lg:max-h-none lg:w-[250px] lg:shrink-0`}>
-          <Browser
-            found={found}
-            fresh={freshOnOpen}
-            canAdd={project.channels.length < MAX_CHANNELS}
-            canSwap={!!selected}
-            onPreview={(v) => void engine.preview(v.id, { midi: v.kind === "melodic" ? (v.cat === "808 & bass" ? 36 : 60) : 60, dur: 0.6 })}
-            onAdd={addChannel}
-            onSwap={swapVoice}
-          />
-        </aside>
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-          <section className="shrink-0 lg:max-h-[46%] lg:overflow-y-auto" aria-label={`Pattern ${PATTERN_NAMES[shownPattern]}`}>
-            <Rack
-              project={project}
-              pattern={shownPattern}
-              selected={selected}
-              now={now}
-              onSelect={setSelected}
-              onStep={onStep}
-              onChannel={onChannel}
-              onRemove={removeChannel}
-              onMove={moveChannel}
-              onOpenRoll={(id) => {
-                setSelected(id);
-                setRollCh(id);
-                setTab("roll");
-              }}
-            />
-          </section>
-          <Keys
-            base={liveBase}
-            target={liveCh ? (voiceById(liveCh.voice)?.name ?? null) : null}
-            down={held}
-            rec={rec}
-            keyRoot={project.key}
-            scale={project.scale}
-            melodic={liveMelodic}
-            onDown={noteDown}
-            onUp={noteUp}
-            onOctave={(d) => setOctave((o) => Math.max(-2, Math.min(2, o + d)))}
-            onRec={toggleRec}
-          />
-          <section className="flex min-h-[260px] flex-1 flex-col gap-2 lg:min-h-0">
-            <div className="flex gap-1" role="tablist" aria-label="Editor">
-              {(
-                [
-                  ["roll", "piano roll"],
-                  ["mixer", "mixer"],
-                  ["song", "song"],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  role="tab"
-                  aria-selected={tab === id}
-                  className="rounded-t-[3px] border border-b-0 border-transparent px-3 py-1 font-lcd text-[19px] leading-none text-[#948b7a] aria-selected:border-[#3a3733] aria-selected:bg-[#1f1d1b] aria-selected:text-[#e8e0cf]"
-                  onClick={() => setTab(id)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="min-h-0 flex-1 overflow-auto rounded-[3px] border border-[#3a3733] bg-[#1a1917] p-2.5" role="tabpanel">
-              {tab === "roll" && (
-                <PianoRoll
-                  project={project}
-                  pattern={shownPattern}
-                  channelId={rollCh}
-                  now={now}
-                  onPick={(id) => {
-                    setRollCh(id);
-                    setSelected(id);
-                  }}
-                  onNotes={onNotes}
-                  onAudition={(midi, dur) => {
-                    const c = project.channels.find((x) => x.id === rollCh);
-                    if (c && !engine.playing) void engine.preview(c.voice, { midi: midi + c.pitch, dur, channel: c.id });
-                  }}
-                />
-              )}
-              {tab === "mixer" && <Mixer project={project} onChannel={onChannel} onMaster={onMaster} />}
-              {tab === "song" && <Song project={project} slot={playing && project.mode === "song" ? pos.slot : -1} onSong={(song) => edit((p) => void (p.song = song))} onMode={(mode) => edit((p) => void (p.mode = mode))} />}
-            </div>
-          </section>
+      {narrow ? (
+        <>
+          {/* a phone: one thing at a time, the bar along the bottom picks it */}
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3" role="tabpanel" aria-label={VIEWS.find(([v]) => v === view)?.[1]} data-testid={`studio-view-${view}`}>
+            {view === "assist" && panel("assist")}
+            {view === "pads" && panel("pads")}
+            {view === "rack" && rack}
+            {view === "notes" && (
+              <div className="flex flex-col gap-3">
+                {keys}
+                {panel("roll")}
+              </div>
+            )}
+            {view === "mixer" && panel("mixer")}
+            {view === "song" && panel("song")}
+            {view === "sounds" && <div className="flex h-full min-h-[60vh] flex-col">{browser}</div>}
+          </div>
+          <nav className="deck-nav grid shrink-0 grid-cols-7" role="tablist" aria-label="Studio" data-testid="studio-nav">
+            {VIEWS.map(([id, label]) => (
+              <button key={id} role="tab" aria-selected={view === id} className="deck-nav-btn" onClick={() => setView(id)} data-testid={`studio-nav-${id}`}>
+                <span aria-hidden className="deck-nav-dot" />
+                {label}
+              </button>
+            ))}
+          </nav>
+        </>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pb-3 lg:flex-row lg:overflow-hidden">
+          <button className={`${chip} self-start lg:hidden`} aria-expanded={sounds} onClick={() => setSounds(!sounds)}>
+            {sounds ? "hide sounds" : "sounds ▾"}
+          </button>
+          <aside className={`${sounds ? "flex" : "hidden"} max-h-[50vh] min-h-0 flex-col lg:flex lg:max-h-none lg:w-[250px] lg:shrink-0`}>{browser}</aside>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+            <section className="shrink-0 lg:max-h-[46%] lg:overflow-y-auto" aria-label={`Pattern ${PATTERN_NAMES[shownPattern]}`}>
+              {rack}
+            </section>
+            {keys}
+            <section className="flex min-h-[260px] flex-1 flex-col gap-2 lg:min-h-0">
+              <div className="flex gap-1" role="tablist" aria-label="Editor">
+                {TABS.map(([id, label]) => (
+                  <button
+                    key={id}
+                    role="tab"
+                    aria-selected={tab === id}
+                    className="rounded-t-[6px] border border-b-0 border-transparent px-3 py-1 font-lcd text-[19px] leading-none text-[#8c95b0] aria-selected:border-[#343b55] aria-selected:bg-[#1e2338] aria-selected:text-[#e9edf6]"
+                    onClick={() => setTab(id)}
+                    data-testid={`studio-tab-${id}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="deck-panel min-h-0 flex-1 overflow-auto p-2.5" role="tabpanel">
+                {panel(tab)}
+              </div>
+            </section>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
-

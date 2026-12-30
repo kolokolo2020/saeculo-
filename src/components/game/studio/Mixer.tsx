@@ -21,7 +21,7 @@ export default function Mixer({
   const m = project.master;
   return (
     <div className="flex flex-col gap-3" data-testid="studio-mixer">
-      <div className="grid gap-x-4 gap-y-1.5 rounded-[3px] border border-[#3a3733] bg-[#1b1a18] p-2.5 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid gap-x-4 gap-y-1.5 rounded-[3px] border border-[#343b55] bg-[#1b2034] p-2.5 sm:grid-cols-3 lg:grid-cols-5">
         <p className="col-span-full font-lcd text-[18px] leading-none text-amber">master</p>
         <Slider label="volume" value={m.vol} onChange={(vol) => onMaster({ vol })} format={pct} />
         <Slider label="filter" value={m.cutoff} onChange={(cutoff) => onMaster({ cutoff })} format={pct} />
@@ -32,7 +32,7 @@ export default function Mixer({
       {project.channels.map((c) => {
         const v = voiceById(c.voice);
         return (
-          <div key={c.id} className="grid items-center gap-x-4 gap-y-1 border-b border-[#24221f] pb-2 sm:grid-cols-[130px_repeat(3,minmax(0,1fr))] lg:grid-cols-[140px_repeat(6,minmax(0,1fr))]">
+          <div key={c.id} className="grid items-center gap-x-4 gap-y-1 border-b border-[#222840] pb-2 sm:grid-cols-[130px_repeat(3,minmax(0,1fr))] lg:grid-cols-[140px_repeat(6,minmax(0,1fr))]">
             <p className="truncate text-[13px]" style={{ color: v ? CAT_COLORS[v.cat] : undefined }}>
               {v?.name}
             </p>

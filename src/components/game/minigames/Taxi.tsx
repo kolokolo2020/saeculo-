@@ -22,7 +22,7 @@ export default function Taxi({ cash, scooter, here, visited, onGo, onClose }: { 
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-[16px] text-[#8a8170]">{scooter ? "It drops you outside. Lock it up." : "It drops you outside. Places you haven't been yet aren't on the list."}</p>
+      <p className="mt-3 text-[16px] text-[#8c95b0]">{scooter ? "It drops you outside. Lock it up." : "It drops you outside. Places you haven't been yet aren't on the list."}</p>
     </Frame>
   );
 }

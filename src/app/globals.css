@@ -242,14 +242,10 @@ html[data-theme="night"] .wallpaper::before {
   html[data-theme="night"] .wallpaper::before {
     filter: blur(3.5px) saturate(1.1) brightness(0.66);
   }
-  /* the phone grid: two by two, then the line and the game on their own */
+  /* the phone grid: two by two, then a line, then the game and its studio */
   .desk-sep {
     grid-column: 1 / -1;
     width: 120px;
-  }
-  .desk-nav > [data-testid="icon-game"] {
-    grid-column: 1 / -1;
-    justify-self: center;
   }
 }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
@@ -262,13 +258,10 @@ html[data-theme="night"] .wallpaper::before {
   .desk-nav {
     top: 12px;
     left: 50%;
-    grid-template-columns: repeat(6, auto);
+    grid-template-columns: repeat(7, auto);
     align-items: center;
     gap: 4px;
     transform: translateX(-50%);
-  }
-  .desk-nav > [data-testid="icon-game"] {
-    grid-column: auto;
   }
   .desk-sep {
     grid-column: auto;
@@ -633,27 +626,175 @@ html[data-calm="true"] .theme-switch-knob {
 /* the studio deck (the game): dark, untouched by the desktop theme     */
 /* ------------------------------------------------------------------ */
 
+/* the game's screens and the studio share the site's night: indigo, with a
+   periwinkle accent where the game used to glow amber */
+.game-ui,
 .deck {
-  --accent: #f2b45a;
-  --accent-2: #9ab8c9;
+  --color-amber: #a9bdf0;
+  --color-amber-dim: #3a4a78;
+}
+.deck {
+  --accent: #a9bdf0;
+  --accent-2: #7fc4b8;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 30%),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px),
-    #171615;
-  color: #ddd5c4;
+    radial-gradient(120% 80% at 85% -10%, rgba(108, 95, 166, 0.28), transparent 60%),
+    radial-gradient(90% 70% at -10% 110%, rgba(61, 90, 138, 0.3), transparent 60%),
+    linear-gradient(180deg, #1a1f35, #12152a);
+  color: #dfe4ef;
+}
+.deck-bar {
+  border-bottom: 1px solid rgba(169, 189, 240, 0.14);
+  background: rgba(30, 35, 56, 0.55);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+.deck-pop,
+.deck-panel {
+  border: 1px solid rgba(169, 189, 240, 0.16);
+  border-radius: 10px;
+  background: rgba(23, 27, 45, 0.72);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.deck-pop {
+  background: rgba(23, 27, 45, 0.96);
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.8);
+}
+/* a phone: the studio's sections along the bottom, like an app's tab bar */
+.deck-nav {
+  border-top: 1px solid rgba(169, 189, 240, 0.14);
+  background: rgba(18, 21, 42, 0.9);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.deck-nav-btn {
+  display: flex;
+  min-height: 52px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: #8c95b0;
+}
+.deck-nav-btn[aria-selected="true"] {
+  color: #e9edf6;
+}
+.deck-nav-dot {
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+  background: transparent;
+}
+.deck-nav-btn[aria-selected="true"] .deck-nav-dot {
+  background: var(--accent);
+}
+/* the pads: big, round-cornered, lit in their sound's colour */
+.pad-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.pad {
+  position: relative;
+  aspect-ratio: 1;
+  min-height: 64px;
+  max-height: 120px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--pad) 45%, transparent);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 55%),
+    color-mix(in srgb, var(--pad) 14%, #1a1f35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.35);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: background-color 80ms, transform 60ms;
+}
+.pad[data-on="true"] {
+  background: color-mix(in srgb, var(--pad) 62%, #1a1f35);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--pad) 55%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transform: scale(0.97);
+}
+.pad:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.pad-name {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 7px;
+  overflow: hidden;
+  font-size: 11.5px;
+  line-height: 1.15;
+  color: #e9edf6;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pad-key {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font-family: var(--font-lcd);
+  font-size: 16px;
+  color: #aab3ca;
+}
+/* the helper */
+.assist-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 11px;
+  border: 1px solid rgba(169, 189, 240, 0.14);
+  border-radius: 10px;
+  background: rgba(30, 35, 56, 0.6);
+}
+.assist-card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.assist-card h3 {
+  font-family: var(--font-lcd);
+  font-size: 20px;
+  line-height: 1;
+  color: #e9edf6;
+}
+.assist-go {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(169, 189, 240, 0.35);
+  background: linear-gradient(120deg, #3d5a8a, #6c5fa6);
+  color: #fff;
+  text-align: left;
+  box-shadow: 0 10px 24px -14px rgba(108, 95, 166, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.assist-go:hover {
+  filter: brightness(1.08);
+}
+.assist-go:active {
+  transform: translateY(1px);
 }
 .deck-btn {
   display: grid;
   place-items: center;
   width: 40px;
   height: 34px;
-  color: #e8e0cf;
-  border-radius: 3px;
-  background: linear-gradient(180deg, #3a3835, #242321);
+  color: #e9edf6;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #343c5c, #232a44);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 0 #000, 0 2px 3px rgba(0, 0, 0, 0.5);
 }
 .deck-btn:hover {
-  background: linear-gradient(180deg, #45423e, #2b2926);
+  background: linear-gradient(180deg, #3d466a, #283050);
 }
 .deck-btn:active {
   transform: translateY(1px);
@@ -672,12 +813,12 @@ html[data-calm="true"] .theme-switch-knob {
 .deck-range::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--accent, #f2b45a) var(--fill, 0%), #3a3733 var(--fill, 0%));
+  background: linear-gradient(90deg, var(--accent, #a9bdf0) var(--fill, 0%), #343b55 var(--fill, 0%));
 }
 .deck-range::-moz-range-track {
   height: 4px;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--accent, #f2b45a) var(--fill, 0%), #3a3733 var(--fill, 0%));
+  background: linear-gradient(90deg, var(--accent, #a9bdf0) var(--fill, 0%), #343b55 var(--fill, 0%));
 }
 .deck-range::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -685,7 +826,7 @@ html[data-calm="true"] .theme-switch-knob {
   height: 16px;
   margin-top: -6px;
   border-radius: 2px;
-  background: linear-gradient(180deg, #e9e1cf, #a79f8e);
+  background: linear-gradient(180deg, #eef1f8, #9aa3bd);
   box-shadow: 0 1px 2px #000;
 }
 .deck-range::-moz-range-thumb {
@@ -693,10 +834,10 @@ html[data-calm="true"] .theme-switch-knob {
   height: 16px;
   border: 0;
   border-radius: 2px;
-  background: linear-gradient(180deg, #e9e1cf, #a79f8e);
+  background: linear-gradient(180deg, #eef1f8, #9aa3bd);
 }
 .deck-range:focus-visible {
-  outline: 2px solid var(--accent, #f2b45a);
+  outline: 2px solid var(--accent, #a9bdf0);
   outline-offset: 2px;
 }
 
@@ -999,33 +1140,34 @@ html[data-intro="skip"] .intro-cover {
 .pad-btn {
   display: grid;
   place-items: center;
-  color: #e8e0cf;
+  color: #e9edf6;
   font-family: var(--font-lcd);
   font-size: 22px;
-  background: rgba(20, 18, 16, 0.72);
-  border: 2px solid rgba(232, 224, 207, 0.35);
+  background: rgba(23, 27, 45, 0.72);
+  border: 2px solid rgba(169, 189, 240, 0.35);
+  border-radius: 12px;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
 .pad-btn[data-down="true"] {
-  background: rgba(110, 31, 24, 0.85);
+  background: rgba(61, 90, 138, 0.9);
 }
 
 .step {
-  border-radius: 2px;
-  background: #2a2724;
+  border-radius: 4px;
+  background: #262d47;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -2px 0 rgba(0, 0, 0, 0.45);
 }
 .step[data-beat="true"] {
-  background: #34302b;
+  background: #2f3756;
 }
 .step[aria-pressed="true"] {
   background: var(--lane, var(--color-amber));
   box-shadow: 0 0 10px color-mix(in srgb, var(--lane, var(--color-amber)) 50%, transparent), inset 0 -2px 0 rgba(0, 0, 0, 0.25);
 }
 .step[data-now="true"] {
-  outline: 2px solid #f4efe4;
+  outline: 2px solid #f6f8fb;
   outline-offset: -2px;
 }
 .step:focus-visible {
@@ -1468,4 +1610,26 @@ html[data-calm="true"] .win {
 }
 html[data-calm="true"] .sp-bg-img {
   animation: none;
+}
+
+/* the game's story: the quest under the top bar, a new chapter's card */
+.quest-pill,
+.chapter-card {
+  border: 1px solid rgba(169, 189, 240, 0.22);
+  background: rgba(18, 21, 42, 0.78);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
+  box-shadow: 0 10px 28px -14px rgba(0, 0, 0, 0.8);
+}
+.quest-pill {
+  border-radius: 10px;
+}
+.quest-pill:hover {
+  border-color: rgba(169, 189, 240, 0.5);
+}
+.chapter-card {
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(108, 95, 166, 0.35), transparent 60%),
+    rgba(18, 21, 42, 0.88);
 }

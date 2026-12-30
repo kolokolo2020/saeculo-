@@ -55,13 +55,13 @@ export function TopBar({
   onExit: () => void;
 }) {
   return (
-    <div className="relative flex h-12 shrink-0 items-center gap-2 border-b border-[#1d1b19] px-3 font-lcd text-[20px] leading-none whitespace-nowrap sm:gap-3">
+    <div className="relative flex h-12 shrink-0 items-center gap-2 border-b border-[#1e2338] px-3 font-lcd text-[20px] leading-none whitespace-nowrap sm:gap-3">
       <span data-testid="game-place" className="min-w-[3ch] truncate">
         {place}
       </span>
       <span className="text-amber" data-testid="game-cash" aria-label={`$${Math.floor(cash)}, respect ${Math.floor(rep)}, ${Math.floor(fans)} followers`}>
         ${Math.floor(cash)}
-        <span className="ml-2 hidden text-[#b9b09e] min-[420px]:inline">★{Math.floor(rep)}</span>
+        <span className="ml-2 hidden text-[#aab3ca] min-[420px]:inline">★{Math.floor(rep)}</span>
         <span className="ml-2 text-[#e8a0b0]" data-testid="game-fans">
           ♥{fmtFans(fans)}
         </span>
@@ -72,16 +72,16 @@ export function TopBar({
         </span>
       )}
       {/* under the bar's left end, over the picture, so it never squeezes anything */}
-      <span className={`pointer-events-none absolute top-full left-3 z-10 mt-1 rounded-[2px] bg-black/60 px-1.5 text-[16px] transition-opacity ${saved === "failed" ? "text-[#ff9a7a]" : "text-[#b9b09e]"} ${saved ? "opacity-100" : "opacity-0"}`} role="status" data-testid="game-saved">
+      <span className={`pointer-events-none absolute top-full left-3 z-10 mt-1 rounded-[2px] bg-black/60 px-1.5 text-[16px] transition-opacity ${saved === "failed" ? "text-[#ff9a7a]" : "text-[#aab3ca]"} ${saved ? "opacity-100" : "opacity-0"}`} role="status" data-testid="game-saved">
         {saved === "failed" ? "not saved" : saved ? "saved ✓" : ""}
       </span>
-      <span className="hidden text-[#8a8170] lg:inline" aria-label={`${found} of ${FINDABLE.length} sounds found`}>
+      <span className="hidden text-[#8c95b0] lg:inline" aria-label={`${found} of ${FINDABLE.length} sounds found`}>
         sounds {found}/{FINDABLE.length}
       </span>
       {!studio && (
         <>
           <button
-            className="ml-auto rounded-[3px] border border-[#3a3733] bg-[#171615] px-2 py-1.5 font-sans text-[13px] hover:border-[#6d6558] sm:px-3"
+            className="ml-auto rounded-[3px] border border-[#343b55] bg-[#171b2d] px-2 py-1.5 font-sans text-[13px] hover:border-[#66708f] sm:px-3"
             onClick={onMenu}
             disabled={fighting}
             data-testid="game-menu-btn"
@@ -91,7 +91,7 @@ export function TopBar({
             <span className="hidden sm:inline">Menu (M)</span>
           </button>
           <button
-            className="relative rounded-[3px] border border-[#3a3733] bg-[#171615] px-2.5 py-[7px] font-sans text-[13px] hover:border-[#6d6558] sm:px-3 sm:py-1.5"
+            className="relative rounded-[3px] border border-[#343b55] bg-[#171b2d] px-2.5 py-[7px] font-sans text-[13px] hover:border-[#66708f] sm:px-3 sm:py-1.5"
             onClick={onPhone}
             disabled={fighting}
             data-testid="game-phone-btn"
@@ -109,7 +109,7 @@ export function TopBar({
             )}
           </button>
           <button
-            className="rounded-[3px] border border-[#3a3733] bg-[#171615] px-2.5 py-[7px] font-sans text-[13px] hover:border-[#6d6558] sm:px-3 sm:py-1.5"
+            className="rounded-[3px] border border-[#343b55] bg-[#171b2d] px-2.5 py-[7px] font-sans text-[13px] hover:border-[#66708f] sm:px-3 sm:py-1.5"
             onClick={onStudio}
             disabled={fighting}
             data-testid="game-to-studio"
@@ -128,12 +128,12 @@ export function TopBar({
         </>
       )}
       <button
-        className={`${studio ? "ml-auto" : ""} flex items-center gap-2 rounded-[3px] border border-[#3a3733] bg-[#171615] px-3 py-1.5 font-sans text-[13px] hover:border-[#6d6558]`}
+        className={`${studio ? "ml-auto" : ""} flex items-center gap-2 rounded-[3px] border border-[#343b55] bg-[#171b2d] px-3 py-1.5 font-sans text-[13px] hover:border-[#66708f]`}
         onClick={onExit}
         data-testid="game-exit"
       >
         <span className="sm:hidden">Exit</span>
-        <span className="hidden sm:inline">Back to the site</span> <span className="hidden text-[#948b7a] sm:inline">Esc</span>
+        <span className="hidden sm:inline">Back to the site</span> <span className="hidden text-[#8c95b0] sm:inline">Esc</span>
       </button>
     </div>
   );
@@ -200,7 +200,7 @@ export function Overlays({
 
     {dialog && (
       <div
-        className="absolute left-1/2 z-20 w-[min(560px,calc(100%-24px))] -translate-x-1/2 rounded-[3px] border-2 border-[#3a3733] bg-[#0f0e0d]/95 p-3 font-lcd text-[22px] leading-tight"
+        className="absolute left-1/2 z-20 w-[min(560px,calc(100%-24px))] -translate-x-1/2 rounded-[3px] border-2 border-[#343b55] bg-[#0e1122]/95 p-3 font-lcd text-[22px] leading-tight"
         style={{ top: below ? picture + 10 : Math.max(8, Math.min(picture - 120, picture * 0.55)) }}
         role="dialog"
         aria-live="polite"
@@ -213,7 +213,7 @@ export function Overlays({
             {dialog.choices!.map((c) => (
               <button
                 key={c.label}
-                className="rounded-[2px] border border-[#4a4540] bg-[#1d1b19] px-3 py-1 text-[20px] hover:border-amber focus-visible:border-amber"
+                className="rounded-[2px] border border-[#4a5373] bg-[#1e2338] px-3 py-1 text-[20px] hover:border-amber focus-visible:border-amber"
                 onClick={(e) => {
                   e.stopPropagation();
                   onChoose(c);
@@ -224,7 +224,7 @@ export function Overlays({
             ))}
           </div>
         ) : (
-          <p className="mt-1 text-right text-[16px] text-[#8a8170]">{touch ? "tap" : "E"} ▸</p>
+          <p className="mt-1 text-right text-[16px] text-[#8c95b0]">{touch ? "tap" : "E"} ▸</p>
         )}
       </div>
     )}
@@ -232,12 +232,12 @@ export function Overlays({
     {showHelp && (
       <div
         style={{ top: below ? picture + 10 : 12 }}
-        className="absolute inset-x-3 z-20 mx-auto max-w-[440px] rounded-[3px] border-2 border-[#3a3733] bg-[#0f0e0d]/95 p-4 font-lcd text-[20px] leading-snug" data-testid="game-help">
+        className="absolute inset-x-3 z-20 mx-auto max-w-[440px] rounded-[3px] border-2 border-[#343b55] bg-[#0e1122]/95 p-4 font-lcd text-[20px] leading-snug" data-testid="game-help">
         <p className="text-amber">late, the same night</p>
         <p className="mt-1">
           Find sounds around the block, then make a beat with them in the studio at the end of the street.
         </p>
-        <ul className="mt-2 text-[18px] text-[#b9b09e]">
+        <ul className="mt-2 text-[18px] text-[#aab3ca]">
           {touch ? (
             <>
               <li>pad: walk · A: use / talk</li>
@@ -253,12 +253,12 @@ export function Overlays({
         </ul>
         <div className="mt-3 flex flex-wrap gap-2">
           <button
-            className="rounded-[2px] border border-[#4a4540] bg-[#1d1b19] px-3 py-1 text-[20px] hover:border-amber"
+            className="rounded-[2px] border border-[#4a5373] bg-[#1e2338] px-3 py-1 text-[20px] hover:border-amber"
             onClick={onGotIt}
           >
             Got it
           </button>
-          <button className="rounded-[2px] border border-[#4a4540] bg-[#1d1b19] px-3 py-1 text-[20px] hover:border-amber" onClick={onStudio}>
+          <button className="rounded-[2px] border border-[#4a5373] bg-[#1e2338] px-3 py-1 text-[20px] hover:border-amber" onClick={onStudio}>
             Straight to the studio
           </button>
         </div>
@@ -387,12 +387,58 @@ export function KnockedOut({ stage, onWake }: { stage: number; onWake: () => voi
       {stage === 2 && (
         <>
           <p className="text-[34px] text-[#ff7a6a]">Knocked out.</p>
-          <p className="max-w-[420px] px-6 text-center text-[20px] text-[#b9b09e]">The ground comes up fast. Somebody’s going through your pockets. Then nothing.</p>
-          <button className="rounded-[2px] border border-[#4a4540] bg-[#1d1b19] px-4 py-1.5 text-[22px] hover:border-amber" onClick={onWake} autoFocus data-testid="game-wake">
+          <p className="max-w-[420px] px-6 text-center text-[20px] text-[#aab3ca]">The ground comes up fast. Somebody’s going through your pockets. Then nothing.</p>
+          <button className="rounded-[2px] border border-[#4a5373] bg-[#1e2338] px-4 py-1.5 text-[22px] hover:border-amber" onClick={onWake} autoFocus data-testid="game-wake">
             Wake up
           </button>
         </>
       )}
     </div>
+  );
+}
+
+/** What the story wants from you next, under the top bar: tap it for the journal. */
+export function QuestPill({ chapter, title, text, progress, onOpen }: { chapter: number; title: string; text: string; progress: [number, number] | null; onOpen: () => void }) {
+  return (
+    <button
+      className="quest-pill pointer-events-auto absolute top-[52px] right-3 z-20 flex max-w-[min(420px,calc(100%-24px))] items-center gap-2 px-3 py-1.5 text-left"
+      onClick={onOpen}
+      data-testid="quest-pill"
+      aria-label={`Chapter ${chapter}, ${title}: ${text}. Open the journal`}
+    >
+      <span className="shrink-0 font-lcd text-[16px] leading-none text-amber" aria-hidden>
+        {chapter}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-lcd text-[14px] leading-tight tracking-[0.08em] text-[#8c95b0] uppercase">{title}</span>
+        <span className="block truncate text-[13px] leading-tight text-[#e9edf6]">
+          {text}
+          {progress && <span className="ml-1.5 text-amber">{`${progress[0].toLocaleString("en")}/${progress[1].toLocaleString("en")}`}</span>}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/** A new chapter: its title and a few lines, over the top of the street. Never in the way: it goes by itself. */
+export function ChapterCard({ n, title, intro, onOpen, onClose }: { n: number; title: string; intro: string[]; onOpen: () => void; onClose: () => void }) {
+  return (
+    <section className="chapter-card game-fade pointer-events-auto absolute top-[56px] left-1/2 z-30 w-[min(460px,calc(100%-24px))] -translate-x-1/2 p-4" aria-label={`Chapter ${n}: ${title}`} data-testid="chapter-card">
+      <p className="font-lcd text-[15px] tracking-[0.16em] text-[#8c95b0] uppercase">chapter {n}</p>
+      <h2 className="font-lcd text-[30px] leading-none text-[#e9edf6]">{title}</h2>
+      <div className="mt-2 flex flex-col gap-1 text-[13.5px] leading-snug text-[#c9d0e0]">
+        {intro.map((l) => (
+          <p key={l}>{l}</p>
+        ))}
+      </div>
+      <div className="mt-3 flex gap-2">
+        <button className="rounded-[8px] border border-[#4a5373] bg-[#26304d] px-3 py-1 text-[13px] text-[#e9edf6] hover:border-amber" onClick={onOpen} data-testid="chapter-journal">
+          what to do
+        </button>
+        <button className="rounded-[8px] border border-[#343b55] px-3 py-1 text-[13px] text-[#aab3ca] hover:text-white" onClick={onClose} data-testid="chapter-close">
+          got it
+        </button>
+      </div>
+    </section>
   );
 }

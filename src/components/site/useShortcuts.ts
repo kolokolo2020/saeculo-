@@ -16,11 +16,11 @@ export const SHORTCUTS: [string, string][] = [
   ["M", "mute"],
   ["L", "loop 8 bars / stop looping"],
   ["N", "night / day"],
-  ["1 – 5", "Songs, Beats, Socials, Contact, Game"],
+  ["1 – 6", "Songs, Beats, Socials, Contact, Game, Studio"],
   ["?", "these shortcuts"],
 ];
 
-const PLACES: (WindowId | "game")[] = ["songs", "beats", "socials", "contact", "game"];
+const PLACES: (WindowId | "game" | "studio")[] = ["songs", "beats", "socials", "contact", "game", "studio"];
 
 export function useShortcuts() {
   useEffect(() => {
@@ -48,9 +48,10 @@ export function useShortcuts() {
         player.toggleLoop();
       } else if (e.key === "n" || e.key === "N") {
         site.setNight(!site.night);
-      } else if (["1", "2", "3", "4", "5"].includes(e.key)) {
+      } else if (["1", "2", "3", "4", "5", "6"].includes(e.key)) {
         const id = PLACES[Number(e.key) - 1];
         if (id === "game") site.setGameOpen(true);
+        else if (id === "studio") site.openStudio();
         else site.openWindow(id);
       } else if (e.key === "?") {
         site.setShortcutsOpen(!site.shortcutsOpen);

@@ -2,15 +2,15 @@
 
 The site for saeculo's music: an old desktop drawn flat and clean
 (paper windows and hairlines, classic-Mac pinstripes on the title bars,
-Windows-style buttons and taskbar) on blue, with five things on it. The
+Windows-style buttons and taskbar) on blue, with six things on it. The
 wallpaper is saeculo's photo of the cat in the snow (by night, the same
 photo gone blue: `public/wallpaper/`), on the right beside the windows,
 under a fine dot screen; night turns the whole desktop indigo. By day
 the windows and the taskbar are a cool white-blue (no beige). On phones
 the photo goes soft and a little dim behind the icons, like a phone's
 home screen, so they read anywhere on it; a phone on its side gets the
-icons in one row along the top. The game is set apart from the music by
-a short line. The two
+icons in one row along the top. The game and the studio are set apart
+from the music by a short line. The two
 players, Songs and Beats, are deep indigo glass over their cover,
 blurred.
 
@@ -19,7 +19,9 @@ blurred.
 - **Socials**: the real links.
 - **Contact**: a short form that emails saeculo.
 - **Game**: a small top-down neighbourhood where you find sounds and make a
-  beat with them.
+  beat with them, with a story to work through.
+- **Studio**: the game's sampler, straight from the desktop: sample the
+  beats, or have it write chords, a bassline, a melody and drums for you.
 
 A first visit opens with a short intro that plays by itself, one straight
 push in, about 7 seconds: the block at night, in the game's pixels, seen
@@ -158,8 +160,8 @@ cached for a few hours.
 ## Keyboard
 
 On the desktop: Space play/pause, ←/→ five seconds back/forward,
-Shift+←/→ previous/next beat, M mute, L loop 8 bars, N night/day, 1–5 open Songs / Beats / Socials /
-Contact / Game, ? lists them (also in the clock menu). They never fire while typing
+Shift+←/→ previous/next beat, M mute, L loop 8 bars, N night/day, 1–6 open Songs / Beats / Socials /
+Contact / Game / Studio, ? lists them (also in the clock menu). They never fire while typing
 or while the intro or the game is open. Double-click a title bar (or use
 □) to maximise a window; windows reopen where you left them.
 
@@ -378,10 +380,50 @@ traffic, the cat), `actors.ts` (drawing them), `people.ts` (sprites), `character
 catalogue earns), `Phone.tsx`, `Menu.tsx`, `minigames/` (including the
 session and the cups), `render.ts`, `sfx.ts`, `save.ts`, `studio/`.
 
+### The story
+
+Your uncle Ray made beats in the little studio at the end of the street
+and never got anywhere with them; he's moved south and left you the key
+and his old sampler. Nine chapters (Ray's studio, Rent, Get heard,
+Linking up, The club, Pressure, The tape, The roof, A star), each a few
+steps built on what's already on the block: make and save a beat, play it
+for someone, call Ray from the payphone, pay Mrs. Okafor the studio's
+rent, sell to Dre, the cypher, Vee, the artists, the club, the Block
+Kings, a mixtape, number one, and the show on your roof. A step counts the
+first time it's true; a finished chapter pays out, Ray messages you, and
+the next one opens with a short card (it never stops the game, and goes
+by itself). What to do next sits under the top bar; tap it, or **M**, for
+the **journal**: the chapter and its steps (where to go for each), what
+else is on the go (Dre's job, a booked show, the Kings' corner, offers
+waiting for an answer), your career (level and the way to the next,
+cash, beats, songs, shows, the chart) and the story so far. Ray, Mrs.
+Okafor and the rest are invented for the game, like everyone on the
+block. Code: `story.ts`, `Journal.tsx`.
+
 ### The studio
 
 The sampler in the basement opens a small DAW. **Go to the studio** in
-the game's top bar (or on the first-visit card) jumps straight there.
+the game's top bar (or on the first-visit card) jumps straight there, and
+the **Studio** icon on the desktop opens it without the game: same
+projects, same tapes, and **into the game** walks you out of it into the
+neighbourhood; closing it goes back to the desktop. It wears the site's
+indigo, and on phones it's one panel at a time with a bar along the
+bottom (helper, pads, steps, notes, mix, song, sounds).
+
+- **Helper:** pick a mood (late night, rainy, cold, drill, soul, dream)
+  and **write me a beat**, or write one part at a time: chords
+  (a progression in the key, the instrument, how they're played: held,
+  halves, stabs or an arpeggio, triads or 7ths), a bassline (roots,
+  bounce or walking), a melody (a motif and its answer, chord tones on
+  the strong beats; sparse to busy) and drums (a groove for the mood).
+  Each press writes a new take; **loosen up** humanizes the selected
+  channel's velocities. It's music theory and dice in the browser
+  (`studio/assist.ts`), not an online AI: nothing is sent anywhere.
+- **Pads:** 16 pads for the rack's drums and chops, hit harder towards the
+  top; 1–8 on the keyboard (Shift for soft); note repeat at 1/8 or 1/16;
+  **rec** writes hits into the pattern. **Sample a beat:** pick one of
+  the Beats, **chop onto pads** (eight slices on the beat) or **flip two
+  bars** from where you set it.
 
 - **Sounds:** 55 synthesized sounds (8 kicks, 6 snares, claps and a snap,
   8 hats, 10 percussion, 808s and bass, rhodes, piano, organ, music box,
